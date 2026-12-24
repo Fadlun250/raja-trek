@@ -78,7 +78,7 @@ const Model3D = (() => {
     if (kulit) catat(id, 'mesh dengan tulang (skin) dipakai dalam pose diamnya');
 
     // ---- normalisasi: depan ke +X, as roda belakang di x = 0, wheelbase sesuai data motor, kedua ban tepat di Y = 0
-    const N = new THREE.Matrix4(), kali = M => N.premultiply(M), T = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), rd0 = jariRoda(id)/100, dp0 = id === 'lumpur' ? .34 : rd0; let r = rd0, rd = dp0;
+    const N = new THREE.Matrix4(), kali = M => N.premultiply(M), T = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), rd0 = jariRoda(id)/100, dp0 = id === 'lumpur' ? .34 : id === 'gahar_160' ? .255 : rd0; let r = rd0, rd = dp0;
     if (bagian.frontWheel && bagian.rearWheel) {
       const jari = (L, c, u) => { let q = 0; const v = new THREE.Vector3(); for (const {m, W} of L) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(W).sub(c); q = Math.max(q, Math.hypot(v.x*u.x + v.z*u.z, v.y)); } } return q; };
       const a = kotakDari(bagian.rearWheel).getCenter(new THREE.Vector3()), b = kotakDari(bagian.frontWheel).getCenter(new THREE.Vector3()), d = b.clone().sub(a), datar = Math.hypot(d.x, d.z); if (!(datar > 1e-6) || Math.abs(d.y) > datar) throw new Error('posisi frontWheel dan rearWheel tidak masuk akal');
@@ -113,7 +113,7 @@ const Model3D = (() => {
     if (O.tri > 120000) catat(id, `${Math.round(O.tri/1000)} ribu segitiga, bisa berat di HP. Sasarannya di bawah 60 ribu`);
     if (O.sub.exhaust) O.ujung = ujungKnalpot(O.sub.exhaust); return O;
   }
-  const wbDari = id => (Matik3D.bisa(id) ? (Matik3D.SLOT[id].wb || Matik3D.SILUET[Matik3D.SLOT[id].siluet].wb) : Rangka3D.MODEL[id].wb)/100;
+  const wbDari = id => (Gahar3D.bisa(id) ? Gahar3D.wb : Matik3D.bisa(id) ? (Matik3D.SLOT[id].wb || Matik3D.SILUET[Matik3D.SLOT[id].siluet].wb) : Rangka3D.MODEL[id].wb)/100;
   function ujungKnalpot({p, kb, mesh}) { const v = new THREE.Vector3(), c = new THREE.Vector3(); let n = 0; for (const {g} of mesh) { const q = g.attributes.position; for (let i = 0; i < q.count; i++) { v.fromBufferAttribute(q, i).add(p); if (v.x < kb.min.x + .02) { c.add(v); n++; } } } return c.divideScalar(n || 1); }
   // berkas asal tidak dipakai lagi sesudah dibakar. Material dan tekstur yang terpakai jangan ikut dibuang
   function buangAsal(g, O) { for (const s of g.scenes || [g.scene]) s && s.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); for (const b of [].concat(o.material)) if (!O || !O.bahan.has(b)) { for (const k of PETA) if (b[k] && !(O && O.tekstur.has(b[k]))) b[k].dispose(); b.dispose(); } }); }
