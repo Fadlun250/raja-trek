@@ -352,6 +352,7 @@ if(S.miring&&S.miring.on){ if(Miring.perluIzin()){const f=e=>{if(e.target.closes
 let mulai3D=false;
 function muat3D(){ if(mulai3D)return;mulai3D=true; const gagal=()=>{gagal3D=true;$('petunjuk').hidden=true;lukis()}, e=document.createElement('script');
   e.src=window.Wadah?'lib/three.min.js':'https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js'; e.onerror=gagal; e.onload=()=>{try{Tiga.mulai();Tiga.mutu=S.grafis==='hemat'?'hemat':'tinggi';Tiga.kamera=S.kamera;gambar()}catch(_){gagal()}}; document.head.append(e) }
+Model3D.kabar=()=>{Tiga.modelSiap();if(!R)lukis()};
 Tiga.putus=()=>{gagal3D=true;if(R)R.tiga=false;lukis()};
 { let px=null,py=0,ar=0; const el=$('ruang'); el.addEventListener('pointerdown',e=>{px=e.clientX;py=e.clientY;try{el.setPointerCapture(e.pointerId)}catch(_){}}); el.addEventListener('pointermove',e=>{if(px===null||!pakai3D())return;const dx=e.clientX-px,dy=e.pointerType==='mouse'?e.clientY-py:0;px=e.clientX;py=e.clientY;cancelAnimationFrame(ar);ar=requestAnimationFrame(()=>Tiga.putar(dx,dy))}); for(const x of['pointerup','pointercancel'])el.addEventListener(x,()=>px=null) }
 const pantau=new ResizeObserver(()=>lukis());pantau.observe($('pentas'));

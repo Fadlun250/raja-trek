@@ -39,7 +39,7 @@ const Tiga = (() => {
   }
   function bengkelR(el, g) {
     if (!siap) return false; pasang(el); if (W<8) return false; bk=bk||buatBengkel();
-    const k=JSON.stringify(g); if (k!==kunciB) { if (motorB) { bk.remove(motorB); Motor3D.lepaskan(motorB); } motorB=Motor3D.buat(g); motorB.position.set(-(motorB.userData.wb||1.24)/2,0,0); panjangB=Math.max(0,(motorB.userData.wb||1.24)-1.28); bk.add(motorB); kunciB=k; }
+    const k=JSON.stringify(g); if (A1) bersihS(); if (k!==kunciB) { if (motorB) { bk.remove(motorB); Motor3D.lepaskan(motorB); } motorB=Motor3D.buat(g); motorB.position.set(-(motorB.userData.wb||1.24)/2,0,0); panjangB=Math.max(0,(motorB.userData.wb||1.24)-1.28); bk.add(motorB); kunciB=k; }
     R.toneMappingExposure=.8; kameraB(W/H); R.shadowMap.enabled=mutu==='tinggi'; R.render(bk,cam); return true;
   }
   function kameraB(asp) { cam.aspect=asp; cam.fov=30; const jauh=Math.max(3.1,2.55/Math.tan(cam.fov*Math.PI/360)/asp*.5+.25)+panjangB*1.5, a=sudut; cam.near=.05; cam.position.set(Math.sin(a)*jauh,.42+tinggi*2.6,Math.cos(a)*jauh); cam.lookAt(0,.5,0); cam.updateProjectionMatrix(); }
@@ -50,7 +50,7 @@ const Tiga = (() => {
   function thumb(ctx, w, h, g) {
     if (!siap) return false; const k=JSON.stringify(g)+w+h+mutu; let c=kecil.get(k);
     if (!c) { if (!sk) { sk=new THREE.Scene(); sk.environment=cahayaLingkungan(['#5b8f8e','#1d5a5b','#0b2a2b'],[[0,7,2,9,4,'#ffffff',6],[-6,3,5,2,5,'#ffffff',4],[7,3,4,2,5,'#ffe6b0',3]]); const d=new THREE.DirectionalLight('#fff4de',1.7); d.position.set(2,4,4); sk.add(d,new THREE.HemisphereLight('#ffffff','#2b4a48',.5)); }
-      const m=Motor3D.buat(g); m.position.x=-(m.userData.wb||1.26)/2; sk.add(m); const pw=W, ph=H, pr=R.getPixelRatio(), d=Math.min(2,devicePixelRatio||1); R.setPixelRatio(d); R.setSize(w,h,false); R.setClearColor('#0b4c4e',1); cam.aspect=w/h; cam.fov=22; cam.near=.05; cam.position.set(2.1,1.25,Math.max(3.1,1.13*h/w*0+3.1)); cam.lookAt(0,.5,0); cam.updateProjectionMatrix(); R.render(sk,cam);
+      const m=Motor3D.buat(g,{kecil:true}); m.position.x=-(m.userData.wb||1.26)/2; sk.add(m); const pw=W, ph=H, pr=R.getPixelRatio(), d=Math.min(2,devicePixelRatio||1); R.setPixelRatio(d); R.setSize(w,h,false); R.setClearColor('#0b4c4e',1); cam.aspect=w/h; cam.fov=22; cam.near=.05; cam.position.set(2.1,1.25,Math.max(3.1,1.13*h/w*0+3.1)); cam.lookAt(0,.5,0); cam.updateProjectionMatrix(); R.render(sk,cam);
       c=document.createElement('canvas'); c.width=w*d; c.height=h*d; c.getContext('2d').drawImage(R.domElement,0,0); sk.remove(m); Motor3D.lepaskan(m); R.setPixelRatio(pr); if (pw>8) R.setSize(pw,ph,false); if (kecil.size>40) kecil.clear(); kecil.set(k,c); }
     ctx.drawImage(c,0,0,w,h); return true;
   }
@@ -132,12 +132,14 @@ const Tiga = (() => {
       const m=Motor3D.glow(); for (let i=0;i<34;i++) { const p=new THREE.Sprite(new THREE.SpriteMaterial({map:m,color:'#d8d8dc',transparent:true,opacity:0,depthWrite:false})); p.userData.u=9; sr.add(p); asap.push(p); }
       lampuS=new THREE.SpotLight('#fff0cc',0,42,.36,.7,1.1); sr.add(lampuS,lampuS.target); }
     else bersihS();
-    A1=Motor3D.buat(g1,{orang:true}); A1.position.z=1.3; sr.add(A1); if (g2) { A2=Motor3D.buat(g2,{orang:true,hantu}); A2.position.z=-1.3; sr.add(A2); }
+    pesertaS=[g1,g2,hantu]; pasangMotor();
     lampuS.intensity=SUAS[trek].malam?6:SUAS[trek].hujan?2.5:0; pos=null; return true;
   }
+  let pesertaS=null, modelBaru=false; // modelBaru: ada .glb yang selesai dimuat sesudah motor terpasang
+  function pasangMotor() { const [g1,g2,hantu]=pesertaS; for (const a of [A1,A2]) if (a) { sr.remove(a); Motor3D.lepaskan(a); } A1=A2=null; modelBaru=false; A1=Motor3D.buat(g1,{orang:true}); A1.position.z=1.3; sr.add(A1); if (g2) { A2=Motor3D.buat(g2,{orang:true,hantu}); A2.position.z=-1.3; sr.add(A2); } }
   function gerak(a, x, s, dt) { const u=a.userData; a.position.x=x; u.poros.rotation.z=s.w||0; u.belakang.rotation.z=-x/u.r*(1+(s.spin||0)*.5); u.depan.rotation.z=-x/u.rd; const t=(s.a||0)*.0032; u.badan.rotation.z=t; const ap=s.nyala||s.letup>0; u.api.visible=!!ap; if (ap) u.api.scale.set(.8+Math.random()*.6,1,1); if (u.orang) u.orang.userData.kepala.rotation.z=-(s.w||0)*.7-.04; }
   function balapR(el, d) {
-    if (!siap||!A1) return false; pasang(el); if (W<8) return false; const s=d.saya.s, dt=Math.min(.05,d.dt||.016), U=sr.userData, x=d.saya.x;
+    if (!siap||!A1) return false; /* ganti model hanya sebelum motor jalan */ if (modelBaru&&d.saya.s.v<.01&&!(d.dia&&d.dia.s.v>.01)) pasangMotor(); pasang(el); if (W<8) return false; const s=d.saya.s, dt=Math.min(.05,d.dt||.016), U=sr.userData, x=d.saya.x;
     const mk=d.geser||0, zs=1.3+mk*.55; A1.position.z=zs; A1.rotation.x=mk*.11; if (A1.userData.orang) A1.userData.orang.rotation.z=-(d.badan||0)*.07; // kontrol miring HP
     gerak(A1,x,s,dt); if (A2&&d.dia) gerak(A2,d.dia.x,d.dia.s,dt);
     // asap ban dan knalpot 2-tak
@@ -157,6 +159,6 @@ const Tiga = (() => {
     cam.position.copy(pos); cam.lookAt(T); if (mk&&kameraM!=='samping') cam.rotateZ(-mk*.075); cam.aspect=asp; cam.near=kameraM==='stang'?.12:.1; cam.fov=fov; cam.updateProjectionMatrix();
     R.shadowMap.enabled=mutu==='tinggi'; R.toneMappingExposure=1.08; R.render(sr,cam); return true;
   }
-  const API={ mulai, bengkel:bengkelR, putar:putarB, thumb, siapkan, balap:balapR, get siap(){return siap}, get kamera(){return kameraM}, set kamera(v){kameraM=v;pos=null}, set mutu(v){ if (v!==mutu) { kunciB=''; kecil.clear(); } mutu=v; Motor3D.detail=v==='tinggi'?1:.6; dpr=batasDpr(); W=0 }, get mutu(){return mutu}, turunkan(){ if (dpr>1) { dpr=Math.max(1,dpr-.4); return true } return false }, lepasBalap(){ bersihS() }, info(){return R.info.render} };
+  const API={ mulai, bengkel:bengkelR, putar:putarB, thumb, siapkan, balap:balapR, get siap(){return siap}, get kamera(){return kameraM}, set kamera(v){kameraM=v;pos=null}, set mutu(v){ if (v!==mutu) { kunciB=''; kecil.clear(); } mutu=v; Motor3D.detail=v==='tinggi'?1:.6; dpr=batasDpr(); W=0 }, get mutu(){return mutu}, turunkan(){ if (dpr>1) { dpr=Math.max(1,dpr-.4); return true } return false }, lepasBalap(){ bersihS() }, modelSiap(){ kunciB=''; kecil.clear(); modelBaru=true; }, info(){return R.info.render} };
   return API;
 })();
