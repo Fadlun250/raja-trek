@@ -1,21 +1,23 @@
 // Gambar motor dan pengendara. 100 satuan = 1 meter, titik (0,0) = as roda belakang, y ke atas negatif.
 // Bentuknya mengikuti proporsi umum tiap kelas motor, bukan meniru satu merek.
-const jariRoda = j => ({gembul:26, lincah:26, klasik:24.5, bongsor:25, lumpur:31}[j] || 28.5);
-const MATIC = ['gembul','bongsor','lincah','klasik'], DUATAK = ['asap','ngebul'], TIDUR = ['cempreng','sepuh'];
+const jariRoda = j => ({gembul:26, lincah:26, klasik:24.5, bongsor:25, lumpur:31, tajam_160:27, gahar_160:27.5, gesit_125:26.5, raja_250:29, sangar_250_2t:29}[j] || 28.5);
+const MATIC = ['gembul','bongsor','lincah','klasik','gesit_125','tajam_160','gahar_160'], DUATAK = ['asap','ngebul','sangar_250_2t'], TIDUR = ['cempreng','sepuh'];
 const RANGKA = {
-  lincah:  {wb:124, kep:[103,-52], st:[89,-73], pg:[22,-60], kk:[71,-9], lb:[-39,-54]},
-  klasik:  {wb:123, kep:[103,-50], st:[89,-75], pg:[24,-58], kk:[72,-9], lb:[-37,-45]},
-  ngebul:  {wb:130, kep:[103,-58], st:[91,-69], pg:[15,-63], kk:[26,-13], lb:[-38,-62]},
-  sepuh:   {wb:121, kep:[99,-56], st:[86,-74], pg:[25,-59], kk:[48,-4], lb:[-35,-45]}, // wb: jarak sumbu roda, kep: kepala setang, st: genggaman, pg: pinggul, kk: pijakan, lb: lampu belakang
-  cempreng:{wb:123, kep:[100,-56], st:[88,-73], pg:[26,-60], kk:[48,-4], lb:[-34,-49]},
-  jago:    {wb:125, kep:[101,-56], st:[90,-70], pg:[22,-60], kk:[36,-8], lb:[-36,-54]},
-  gembul:  {wb:125, kep:[104,-52], st:[90,-74], pg:[24,-58], kk:[72,-9], lb:[-35,-47]},
-  bongsor: {wb:134, kep:[111,-50], st:[92,-76], pg:[26,-60], kk:[82,-14], lb:[-40,-50]},
-  asap:    {wb:126, kep:[101,-58], st:[88,-74], pg:[20,-62], kk:[38,-6], lb:[-33,-49]},
-  lanang:  {wb:130, kep:[104,-58], st:[90,-75], pg:[18,-62], kk:[32,-10], lb:[-36,-60]},
-  kilat:   {wb:129, kep:[104,-58], st:[93,-66], pg:[14,-64], kk:[24,-14], lb:[-38,-66]},
-  lumpur:  {wb:134, kep:[105,-68], st:[88,-88], pg:[24,-70], kk:[42,-12], lb:[-38,-62]}
+  lincah:  {wb:127.5, kep:[103,-52], st:[89,-73], pg:[22,-60], kk:[71,-9], lb:[-39,-54]},
+  klasik:  {wb:129, kep:[103,-50], st:[89,-75], pg:[24,-58], kk:[72,-9], lb:[-37,-45]},
+  ngebul:  {wb:134, kep:[103,-58], st:[91,-69], pg:[15,-63], kk:[26,-13], lb:[-38,-62]},
+  sepuh:   {wb:122, kep:[99,-56], st:[86,-74], pg:[25,-59], kk:[48,-4], lb:[-35,-45]}, // wb: jarak sumbu roda, kep: kepala setang, st: genggaman, pg: pinggul, kk: pijakan, lb: lampu belakang
+  cempreng:{wb:123.5, kep:[100,-56], st:[88,-73], pg:[26,-60], kk:[48,-4], lb:[-34,-49]},
+  jago:    {wb:128, kep:[101,-56], st:[90,-70], pg:[22,-60], kk:[36,-8], lb:[-36,-54]},
+  gembul:  {wb:128, kep:[104,-52], st:[90,-74], pg:[24,-58], kk:[72,-9], lb:[-35,-47]},
+  bongsor: {wb:145, kep:[111,-50], st:[92,-76], pg:[26,-60], kk:[82,-14], lb:[-40,-50]},
+  asap:    {wb:126.5, kep:[101,-58], st:[88,-74], pg:[20,-62], kk:[38,-6], lb:[-33,-49]},
+  lanang:  {wb:133.5, kep:[104,-58], st:[90,-75], pg:[18,-62], kk:[32,-10], lb:[-36,-60]},
+  kilat:   {wb:135.5, kep:[104,-58], st:[93,-66], pg:[14,-64], kk:[24,-14], lb:[-38,-66]},
+  lumpur:  {wb:136, kep:[105,-68], st:[88,-88], pg:[24,-70], kk:[42,-12], lb:[-38,-62]}
 };
+// lima motor baru memakai profil 2D hasil olahan profil sekelasnya; bentuk 3D-nya punya ukuran sendiri
+Object.assign(RANGKA, {gesit_125:{wb:126, kep:[105,-53], st:[91,-76], pg:[18,-63], kk:[73,-9], lb:[-41,-55]}, tajam_160:{wb:131, kep:[110,-55], st:[95,-81], pg:[17,-65], kk:[77,-10], lb:[-44,-58]}, gahar_160:{wb:127.7, kep:[107,-54], st:[93,-78], pg:[17,-65], kk:[74,-9], lb:[-42,-57]}, raja_250:{wb:138, kep:[108,-60], st:[97,-67], pg:[18,-66], kk:[24,-15], lb:[-41,-69]}, sangar_250_2t:{wb:137.5, kep:[107,-60], st:[96,-66], pg:[16,-65], kk:[23,-15], lb:[-39,-66]}});
 const J = d => new Path2D(d);
 const BODI = { // cat: bagian berwarna, htm: plastik hitam, jok, lekuk: garis panel, samping: indeks cat yang hilang saat bodi dilepas
  lincah:{
@@ -92,6 +94,11 @@ const BODI = { // cat: bagian berwarna, htm: plastik hitam, jok, lekuk: garis pa
   htm:["M44-52L56-52L50-36L42-36Z"], jok:"M66-66C52-62 36-62 20-63L-20-66C-8-58 14-55 36-54L56-53Z",
   lekuk:["M62-56L98-46"], lampu:"M106-80L118-74L120-60L108-60Z", plat:"M100-86L114-82L122-58L108-56Z"}
 };
+{ // skala sebuah profil 2D: fx/fy pengali, dx geseran
+  const olah = (d,fx,fy,dx) => { let x=true; return d.replace(/-?\d*\.?\d+/g, n=>{ const v=x?+n*fx+dx:+n*fy; x=!x; const q=+v.toFixed(1); return (q<0?'':' ')+q; }); };
+  const turunkan = (id, asal, fx, fy, dx=0) => { const B=BODI[asal], o=d=>/a/.test(d)?undefined:olah(d,fx,fy,dx); BODI[id]={...B, cat:B.cat.map(o), htm:B.htm.map(o), jok:o(B.jok), lekuk:B.lekuk.map(o), lampu:B.lampu&&o(B.lampu), sein:B.sein&&o(B.sein), kaca:B.kaca&&o(B.kaca)}; };
+  turunkan('gesit_125','lincah',1.01,1); turunkan('tajam_160','bongsor',.98,1.04); turunkan('gahar_160','gembul',1.03,1.08); turunkan('raja_250','kilat',1.05,1.05); turunkan('sangar_250_2t','kilat',1.03,1.02);
+}
 function roda(c, x, y, r, jenis, warna, putar, lebar, cakram) {
   c.save(); c.translate(x,y);
   c.beginPath(); c.arc(0,0,r-lebar/2,0,TAU); c.strokeStyle='#17181a'; c.lineWidth=lebar; c.stroke();
@@ -161,7 +168,7 @@ function motor(c, g, o) {
   // roda, lengan ayun, garpu
   roda(c,0,0,r,g.velg,g.warnaVelg,put,tebal,!['cempreng','sepuh','gembul','lincah','klasik','asap'].includes(m));
   roda(c,WB,fy,rd,g.velg,g.warnaVelg,put*r/rd,tebal*.86,true);
-  if (!cvt) { garis(c,[[0,0],[42,-5]],['kilat','lanang','ngebul'].includes(m)?krom:'#3a3d43',5.5); garis(c,[[2,-4],[44,-9]],'#8a7d55',1.3); garis(c,[[2,4],[44,3]],'#8a7d55',1.3); bulat(c,0,0,7,'#6f737a'); }
+  if (!cvt) { garis(c,[[0,0],[42,-5]],['kilat','lanang','ngebul','raja_250','sangar_250_2t'].includes(m)?krom:'#3a3d43',5.5); garis(c,[[2,-4],[44,-9]],'#8a7d55',1.3); garis(c,[[2,4],[44,3]],'#8a7d55',1.3); bulat(c,0,0,7,'#6f737a'); }
   bulat(c,0,0,3,'#d0d3d7');
   c.save(); c.translate(0,cp);
   const kep=K.kep, fx=WB-1, fyy=fy-cp;
@@ -169,7 +176,7 @@ function motor(c, g, o) {
   isi(c,`M${WB-13} ${fyy-13}l6-3l4 6l-6 4z`,'#d8a11e'); // kaliper
   if (m!=='lumpur') { const q=rd+3.4; c.save(); c.translate(WB,fyy); c.beginPath(); c.arc(0,0,q+1.8,-2.75,-.85); c.arc(0,0,q-2.2,-.8,-2.7,true); c.closePath(); c.fillStyle=lepas?'#26282c':g.cat; c.fill(); c.strokeStyle='rgba(0,0,0,.4)'; c.lineWidth=.7; c.stroke(); garis(c,[[-13,-12],[-14,-q]],lepas?'#26282c':g.cat,4); c.restore(); }
   // sokbreker belakang
-  const sb=['kilat','lanang','jago','lumpur','ngebul'].includes(m)?[[22,-6],[34,-34]]:[[3,-3-cp],[13,-34]]; garis(c,sb,krom,2.2); { const [a,b]=sb; for (let i=1;i<8;i++) { const t=i/9+.08, x=a[0]+(b[0]-a[0])*t, y=a[1]+(b[1]-a[1])*t; garis(c,[[x-3.4,y+1],[x+3.4,y-1]],warnaShock(g),1.5); } }
+  const sb=['kilat','lanang','jago','lumpur','ngebul','raja_250','sangar_250_2t'].includes(m)?[[22,-6],[34,-34]]:[[3,-3-cp],[13,-34]]; garis(c,sb,krom,2.2); { const [a,b]=sb; for (let i=1;i<8;i++) { const t=i/9+.08, x=a[0]+(b[0]-a[0])*t, y=a[1]+(b[1]-a[1])*t; garis(c,[[x-3.4,y+1],[x+3.4,y-1]],warnaShock(g),1.5); } }
   // rangka
   if (cvt) garis(c,[kep,[96,-8],[52,-2],[40,-24],[-20,-44]],rk,4.4);
   else if (TIDUR.includes(m)||m==='jago') { garis(c,[kep,[78,-28],[44,-14]],rk,6); garis(c,[[62,-20],[34,-34],[-26,-48]],rk,3.6); garis(c,[[40,-8],[18,-38]],rk,3); }

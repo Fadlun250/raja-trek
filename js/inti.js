@@ -11,8 +11,15 @@ const MOTOR = {
   bongsor:  {cr:11.6, fi:1, air:1, rol:17, b:58, s:58.7, nama:'Bongsor 155', jenis:'Matic besar, tanpa oper gigi', harga:20000, T:14, pk:.72, red:9300, m:128, r:.25, cvt:[25,6.6]},
   lanang:   {cr:11.6, fi:1, air:1, b:57.3, s:57.8, nama:'Lanang 150', jenis:'Sport naked, 6 percepatan', harga:24000, T:14.6, pk:.74, red:10600, m:124, r:.29, g:[32,22,16.5,13.2,11,9.5]},
   ngebul:   {cr:7.2, air:1, b:59, s:54.4, dua:1, nama:'Ngebul 150', jenis:'Sport 2-tak, 6 percepatan', harga:28000, T:16, pk:.82, red:11000, m:120, r:.29, g:[33,22.5,16.8,13.4,11.2,9.6]},
-  kilat:    {cr:11.6, fi:1, air:1, cda:.35, b:58, s:58.7, nama:'Kilat 155', jenis:'Sport fairing, 6 percepatan', harga:29000, T:15.5, pk:.76, red:11500, m:122, r:.3, g:[33,22.5,16.8,13.4,11.2,9.5]}
+  kilat:    {cr:11.6, fi:1, air:1, cda:.35, b:58, s:58.7, nama:'Kilat 155', jenis:'Sport fairing, 6 percepatan', harga:29000, T:15.5, pk:.76, red:11500, m:122, r:.3, g:[33,22.5,16.8,13.4,11.2,9.5]},
+  gesit_125:{cr:11, fi:1, rol:12.5, b:53.5, s:55.5, nama:'Gesit 125', jenis:'Matic kompak, dek rata', harga:10500, T:11.2, pk:.73, red:9500, m:101, r:.258, cvt:[26.5,7.2]},
+  tajam_160:{cr:11.6, fi:1, air:1, rol:15, b:60, s:55.1, nama:'Tajam 160', jenis:'Matic sporty, spine tengah', harga:22000, T:14.4, pk:.745, red:9800, m:119, r:.262, cvt:[26,6.8]},
+  gahar_160:{cr:11.8, fi:1, air:1, rol:16, b:59, s:57, nama:'Gahar 160', jenis:'Matic gambot, dek rata lebar', harga:21500, T:14.6, pk:.73, red:9500, m:121, r:.262, cvt:[25.6,6.8]},
+  raja_250:{cr:11.6, fi:1, air:1, cda:.35, b:73, s:59.7, nama:'Raja 250', jenis:'Sport fairing 250, 6 percepatan', harga:46000, T:24, pk:.78, red:12000, m:150, r:.3, g:[30,20.5,15.4,12.4,10.4,9]},
+  sangar_250_2t:{cr:7.3, air:1, cda:.36, b:70, s:64.7, dua:1, nama:'Sangar 250R', jenis:'2-tak balap retro, 6 percepatan', harga:52000, T:28.5, pk:.83, red:10600, m:134, r:.3, g:[29,19.8,14.9,12,10,8.6]}
 };
+// nama ID panjang pada dokumen acuan. Simpanan tetap memakai ID pendek yang sudah ada
+const ALIAS = {cempreng_110:'cempreng', sepuh_100:'sepuh', klasik_110:'klasik', gembul_125:'gembul', lincah_115:'lincah', jago_150:'jago', lumpur_150:'lumpur', asap_135:'asap', bongsor_155:'bongsor', lanang_150:'lanang', ngebul_150:'ngebul', kilat_155:'kilat'};
 const PART = {
   noken: {nama:'Noken as dan per klep', dua:'Porting dan membran', ket:'Isi silinder lebih baik, klep tidak mengambang di putaran tinggi', ketDua:'Lubang bilas lebih besar, putaran naik', harga:700},
   karbu: {nama:'Karburator', fi:'Throttle body', ket:'Pasokan bensin dan udara lebih deras', harga:600},
@@ -27,7 +34,7 @@ const PART = {
 const namaPart = (id, m) => { const P = PART[id], M = MOTOR[m]; return (M.dua && P.dua) || (M.cvt && P.cvt) || (M.fi && P.fi) || P.nama; };
 const ketPart = (id, m) => { const P = PART[id], M = MOTOR[m]; return (M.dua && P.ketDua) || (M.cvt && P.ketCvt) || P.ket; };
 const MAKS = 5;
-const hargaPart = (id, lv, motor) => Math.round(PART[id].harga * (1 + lv * .8) * ({cempreng:1,sepuh:1.05,gembul:1.25,klasik:1.2,lincah:1.3,jago:1.35,lumpur:1.4,asap:1.5,bongsor:1.5,lanang:1.65,ngebul:1.75,kilat:1.8}[motor]) / 50) * 50;
+const hargaPart = (id, lv, motor) => Math.round(PART[id].harga * (1 + lv * .8) * ({cempreng:1,sepuh:1.05,gembul:1.25,klasik:1.2,lincah:1.3,jago:1.35,lumpur:1.4,asap:1.5,bongsor:1.5,lanang:1.65,ngebul:1.75,kilat:1.8,gesit_125:1.28,tajam_160:1.55,gahar_160:1.55,raja_250:2.3,sangar_250_2t:2.4}[motor]) / 50) * 50;
 const LINTASAN = {
   kampung:{nama:'Gang Kampung', jarak:100, mu:.95, kasar:.9, ket:'Pendek, agak licin, dan bergelombang. Motor ceper gampang mentok.'},
   sirkuit:{nama:'Sirkuit Tua', jarak:201, mu:1, kasar:.4, ket:'Aspal tua di bawah lampu sorot, jarak klasik.'},
@@ -200,4 +207,4 @@ function lawanKelas(trek, kelas) {
     return {nama:NAMA[(nt*4 + nk*5 + i) % NAMA.length], id, lv:n, me, p, ban:o.ban, telat:tl, t, hadiah:Math.round(K.hadiah*(.6+i*.32)*(.75+L.jarak/800)/50)*50};
   });
 }
-if (typeof module !== 'undefined') module.exports = {BAN,MOTOR,PART,KAKI,LINTASAN,KELAS,spek,perkiraan,lvRata,hargaPart,rakit,setelOto,lawanKelas,isiCc,ccKelas};
+if (typeof module !== 'undefined') module.exports = {ALIAS,BAN,MOTOR,PART,KAKI,LINTASAN,KELAS,spek,perkiraan,lvRata,hargaPart,rakit,setelOto,lawanKelas,isiCc,ccKelas};
