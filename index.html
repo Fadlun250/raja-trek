@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Raja Trek Malam</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffd21f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Raja Trek">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikon/ikon-192.png">
+<link rel="apple-touch-icon" href="ikon/ikon-180.png">
+<link rel="stylesheet" href="css/font.css">
+<link rel="stylesheet" href="css/gaya.css">
+<link rel="stylesheet" href="css/wadah.css">
+</head>
+<body>
+<div id="app">
+<header><h1>Raja Trek Malam</h1><b class="angka" id="koin">0 koin</b><button id="menu">Atur</button></header>
+<div id="pentas"><span class="wd" id="ruang"><canvas id="garasi" role="img" aria-label="Motor kamu di bengkel"></canvas><span id="modeS" hidden>Sandbox</span><span id="siluet" hidden></span><span id="petunjuk">Memuat grafik 3D…</span></span><div id="info"><div><h2 id="nm"></h2><p id="jn"></p></div><div><h2 class="angka" id="et"></h2><p id="hp"></p></div></div></div>
+<main id="sisi"><nav role="tablist" id="tab"></nav><div id="isi"></div></main>
+</div>
+<section id="balap" hidden aria-label="Balapan">
+<div id="layar"><canvas id="trek"></canvas><div id="atas"><button id="keluar" data-a="pulang">Keluar</button><button id="kam" data-a="kamera">Kamera</button><div id="jalur"><i id="pl"></i><i id="pm"></i></div><span id="wkt" class="j angka">0,00</span></div><div id="hudMiring" hidden><button id="nol" data-a="miringNol">Nol</button><span class="ukurM" aria-hidden="true"><i></i></span></div><div id="lampu"><i></i><i></i><i></i><i></i></div><div id="pesan" aria-live="polite"></div></div>
+<div id="kendali"><div><button id="bo">Oper<small>panah kanan / E</small></button><button id="bk">Kopling<small>spasi</small></button></div><span class="wd"><canvas id="tako"></canvas></span><div><button id="bn">Nitro<small>N</small></button><button id="bg">Gas<small>panah atas / W</small></button></div></div>
+</section>
+<div class="dlg" id="dlg" hidden role="dialog" aria-modal="true"><div id="kotak"></div></div>
+<script src="js/inti.js"></script>
+<script src="js/gambar.js"></script>
+<script src="js/motor.js"></script>
+<script src="js/motor3d.js"></script>
+<script src="js/matik3d.js"></script>
+<script src="js/tiga.js"></script>
+<script src="js/miring.js"></script>
+<!-- wadah.js memulihkan simpanan lebih dulu, lalu memuat js/game.js -->
+<script src="js/wadah.js"></script>
+</body>
+</html>

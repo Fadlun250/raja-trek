@@ -1,0 +1,16 @@
+/* Tambahan khusus versi aplikasi: jarak aman dari poni, sudut layar, dan garis home */
+:root{--ka:env(safe-area-inset-left,0px);--kn:env(safe-area-inset-right,0px);--at:env(safe-area-inset-top,0px);--bw:env(safe-area-inset-bottom,0px)}
+html{background:#ffd21f;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+button,nav,header,#ruang{-webkit-user-select:none;user-select:none}
+header{padding:calc(8px + var(--at)) calc(16px + var(--kn)) 8px calc(16px + var(--ka))}
+#info{padding-left:calc(16px + var(--ka))}
+#siluet,#modeS{left:calc(10px + var(--ka))}
+#isi{padding:16px calc(16px + var(--kn)) calc(16px + var(--bw)) 16px}
+#atas{left:calc(12px + var(--ka));right:calc(12px + var(--kn));top:calc(10px + var(--at))}
+nav{padding-right:var(--kn)}
+nav button{padding-left:4px;padding-right:4px}
+#hudMiring{right:calc(12px + var(--kn))}
+#kendali{padding-left:calc(10px + var(--ka));padding-right:calc(10px + var(--kn));padding-bottom:calc(12px + var(--bw))}
+.dlg{padding:calc(16px + var(--at)) calc(16px + var(--kn)) calc(16px + var(--bw)) calc(16px + var(--ka))}
+@media(max-width:679.98px){#info{padding-right:calc(16px + var(--kn))}#isi{padding-left:calc(16px + var(--ka))}}
