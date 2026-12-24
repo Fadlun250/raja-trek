@@ -17,7 +17,7 @@ const RANGKA = {
   lumpur:  {wb:136, kep:[105,-68], st:[88,-88], pg:[24,-70], kk:[42,-12], lb:[-38,-62]}
 };
 // lima motor baru memakai profil 2D hasil olahan profil sekelasnya; bentuk 3D-nya punya ukuran sendiri
-Object.assign(RANGKA, {gesit_125:{wb:126, kep:[105,-53], st:[91,-76], pg:[18,-63], kk:[73,-9], lb:[-41,-55]}, tajam_160:{wb:131, kep:[110,-55], st:[95,-81], pg:[17,-65], kk:[77,-10], lb:[-44,-58]}, gahar_160:{wb:127.7, kep:[94.5,-66], st:[86,-83], pg:[15,-61], kk:[64,-24], lb:[-16,-55]}, raja_250:{wb:138, kep:[108,-60], st:[97,-67], pg:[18,-66], kk:[24,-15], lb:[-41,-69]}, sangar_250_2t:{wb:137.5, kep:[107,-60], st:[96,-66], pg:[16,-65], kk:[23,-15], lb:[-39,-66]}});
+Object.assign(RANGKA, {gesit_125:{wb:126, kep:[105,-53], st:[91,-76], pg:[18,-63], kk:[73,-9], lb:[-41,-55]}, tajam_160:{wb:131, kep:[110,-55], st:[95,-81], pg:[17,-65], kk:[77,-10], lb:[-44,-58]}, gahar_160:{wb:127.7, kep:[95.5,-66], st:[88,-83], pg:[31,-61], kk:[78,-8], lb:[-16,-55]}, raja_250:{wb:138, kep:[108,-60], st:[97,-67], pg:[18,-66], kk:[24,-15], lb:[-41,-69]}, sangar_250_2t:{wb:137.5, kep:[107,-60], st:[96,-66], pg:[16,-65], kk:[23,-15], lb:[-39,-66]}});
 const J = d => new Path2D(d);
 const BODI = { // cat: bagian berwarna, htm: plastik hitam, jok, lekuk: garis panel, samping: indeks cat yang hilang saat bodi dilepas
  lincah:{
