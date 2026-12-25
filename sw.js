@@ -1,6 +1,6 @@
 // Menyimpan seluruh game supaya bisa dimainkan tanpa internet.
 // Ganti VERSI setiap mengubah isi www/, supaya HP mengambil berkas yang baru.
-const VERSI = 'rtm-a1387ef71a';
+const VERSI = 'rtm-58bcf60db2';
 const BERKAS = [
   "./",
   "css/font.css",
