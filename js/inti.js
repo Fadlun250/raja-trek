@@ -102,7 +102,7 @@ function spek(id, lv, setel, jalan, o) {
     mu: (.92 + .045*L('ban')) * J.mu * (wet ? B.basah : B.kering) * WT.tapak * (BL.slick && !wet ? 1.025 : 1) * (1 - .04*(1 - (o.aus ?? 1))), kin: wet ? .85 : .96, peka: wet ? 2 : 1, licin: wet ? .45 : .22, pulih: wet ? 1.05 : 1.6,
     cap: T * (1.5 + .12*L('kopling')) * (.42 + .58*(o.kampas ?? 1)), eff: (.84 + .018*L('rantai'))*(M.cvt ? 1 - .115*t : 1), oper: (.2 - .028*L('kopling'))*(BL.cepat ? .6 : 1),
     nos: .6*L('nitro')*(o.nitro === 'basah' ? .72 : 1), jenisNos: o.nitro === 'basah' ? 'basah' : 'kering', dayaNos: cc*(o.nitro === 'basah' ? .1 : .07),
-    cda: (M.cda || .4) * (ceper ? .95 : 1) * (o.enteng ? 1.03 : 1) * WT.angin * (BL.aero ? .93 : 1), gulir: B.gulir + kasar*8};
+    cda: (M.cda || .4) * (ceper ? .95 : 1) * (1 + .0075*Math.min(4, o.buka ?? o.enteng ?? 0)) * WT.angin * (BL.aero ? .93 : 1), gulir: B.gulir + kasar*8};
   // mesin lebih besar daripada kemampuan rangka: motor meliuk, ban sulit menggigit, tenaga terbuang. Rangka ringan juga menguatkan
   p.kuat = Math.round(WT.kuat*(1 + .05*L('rangka'))); p.liuk = Math.max(0, ccKelas(id, cc)/p.kuat - 1);
   if (p.liuk) { const l = Math.min(1, p.liuk); p.mu *= 1 - .1*l; p.eff *= 1 - .09*l; p.cda *= 1 + .3*l; }
@@ -120,7 +120,7 @@ function spek(id, lv, setel, jalan, o) {
   p.hl = .52 * 1.25/(1.25 + kk.mount/100) * (1 + kk.tinggi*.014) * (ceper ? .95 : 1);
   p.aw = 9.2*.52/p.hl;                                                   // batas percepatan sebelum roda depan terangkat
   p.ayun = (8 + kk.keras*3.4) * (1 - .014*kk.mount);                     // mounting panjang meratakan lengan ayun: buntut lebih jongkok
-  p.mu *= 1 - Math.max(0, kk.keras-4)*(.003 + .006*kasar);               // shock keras melompat di aspal kasar
+  p.mu *= 1 - Math.max(0, kk.keras-4)*(.003 + .006*kasar)*(o.redam ? .5 : 1);               // shock keras melompat di aspal kasar
   if (ceper) { p.mentok = kasar*(1.25 - kk.keras*.09 - kk.tinggi*.06); p.mu *= 1 - .045*Math.max(0, p.mentok); p.gulir += 26*Math.max(0, p.mentok); }
   return p;
 }

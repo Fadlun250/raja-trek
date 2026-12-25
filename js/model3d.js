@@ -134,7 +134,7 @@ const Model3D = (() => {
     const rig = {}, grup = n => { const G = new THREE.Group(); G.name = n; rig[n] = G; return G; };
 
     for (const n of ['bodyShell','frontMask','deckOrSpine','seat']) { const S = O.sub[n], G = grup(n); if (S) { G.position.copy(S.p); isi(G, S.mesh); } badan.add(G); }
-    if (g.bodi === 'lepas') rig.frontMask.visible = false;
+    { const x = copot(g); if (x.depan) rig.frontMask.visible = false; if (x.belakang) rig.bodyShell.visible = false; }
     // roda berputar di as masing-masing
     for (const n of ['rearWheel','frontWheel']) { const S = O.sub[n], G = grup(n); if (S) isi(G, cacing ? rampingkan(O, n) : S.mesh); poros.add(G); } rig.frontWheel.position.set(LP, rd-r, 0); if (O.sub.rearWheel) rig.rearWheel.position.copy(O.sub.rearWheel.p); if (O.sub.frontWheel) { rig.frontWheel.position.copy(O.sub.frontWheel.p); rig.frontWheel.position.x += mt; }
     // lengan ayun/CVT dan knalpot terikat ke as belakang

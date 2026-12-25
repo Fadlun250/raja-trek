@@ -67,7 +67,8 @@ const Motor3D = (() => {
     const b=new THREE.CanvasTexture(c); b.wrapS=THREE.RepeatWrapping; b.anisotropy=8;
     const d=document.createElement('canvas'); d.width=2048; d.height=256; const y=d.getContext('2d'); y.fillStyle='#1a1a1c'; y.fillRect(0,0,2048,256); y.globalAlpha=.6; y.globalCompositeOperation='multiply'; y.drawImage(c,0,0); const m=new THREE.CanvasTexture(d); m.colorSpace=THREE.SRGBColorSpace; m.wrapS=THREE.RepeatWrapping; m.anisotropy=8;
     return BAN[k]=new THREE.MeshStandardMaterial({map:m,bumpMap:b,bumpScale:.0016,roughness:.8}); }
-  function roda(r, lebar, jenis, warna, cakram, tw=lebar, ban='jalan') {
+  // o: {abs, gelombang, jari: warna jari-jari, lis: warna bibir velg, hub: warna tromol}
+  function roda(r, lebar, jenis, warna, cakram, tw=lebar, ban='jalan', o={}) { const warnai=(w,d)=>w&&w!=='bawaan'?new THREE.MeshStandardMaterial({color:w,metalness:.6,roughness:.3}):bahan(d);
     const G=new THREE.Group(), M=(g,m)=>{const o=new THREE.Mesh(g,m);o.castShadow=true;G.add(o);return o}, d=r-lebar, h=tw*.62, P=[];
     for (let i=0;i<=14;i++) { const a=-Math.PI*.12+i/14*Math.PI*1.24; P.push(new THREE.Vector2((d+lebar*.42+Math.sin(a)*lebar*.58)*C,-Math.cos(a)*h*C)); } P.push(P[0].clone());
     M(new THREE.LatheGeometry(P,Math.round(72*detail)).rotateX(Math.PI/2),ban==='trail'?bahan('karet'):bahanBan(ban));
@@ -75,15 +76,19 @@ const Motor3D = (() => {
     if (ban==='trail') { const alur=[]; for (let i=0;i<44;i++) for (const s of [-1,1]) { const g=new THREE.BoxGeometry(.5*C,.55*C,h*.62*C); g.rotateY(s*.5); g.translate(0,(r+.02)*C,s*h*.4*C); alur.push(putarZ(g,(i+(s>0?.5:0))/44*TAU)); } M(gabung(alur),bahan('karet')); }
     const v=new THREE.MeshStandardMaterial({color:warna,metalness:.65,roughness:.28}), q=h*.78;
     M(new THREE.LatheGeometry([[d+1.3,-q],[d+1.6,-q+.6],[d-.6,-q+1.4],[d-1.6,0],[d-.6,q-1.4],[d+1.6,q-.6],[d+1.3,q]].map(a=>new THREE.Vector2(a[0]*C,a[1]*C)),56).rotateX(Math.PI/2),v).material.side=THREE.DoubleSide;
+    if (o.lis&&o.lis!=='bawaan') M(gabung([-1,1].map(s=>new THREE.TorusGeometry((d+.9)*C,.62*C,8,Math.round(56*detail)).translate(0,0,s*(q+.1)*C))),warnai(o.lis));
     const J=[]; 
-    if (jenis==='jari') { for (let i=0;i<36;i++) { const s=i%2?1:-1,a=i/36*TAU,b=a+((i>>1)%2?.75:-.75); J.push(batang([Math.cos(b)*3.4,Math.sin(b)*3.4,s*3.2],[Math.cos(a)*d,Math.sin(a)*d,s*.4],.16,.16,5)); } M(gabung(J),bahan('krom')); }
+    if (jenis==='jari') { for (let i=0;i<36;i++) { const s=i%2?1:-1,a=i/36*TAU,b=a+((i>>1)%2?.75:-.75); J.push(batang([Math.cos(b)*3.4,Math.sin(b)*3.4,s*3.2],[Math.cos(a)*d,Math.sin(a)*d,s*.4],.16,.16,5)); } M(gabung(J),warnai(o.jari,'krom')); }
     else if (jenis==='cakram') { const g=new THREE.CylinderGeometry(d*C,d*C,2.6*C,40).rotateX(Math.PI/2); M(g,v); for (let i=0;i<6;i++) J.push(new THREE.CylinderGeometry(2*C,2*C,2.9*C,14).rotateX(Math.PI/2).translate(Math.cos(i*TAU/6)*d*.6*C,Math.sin(i*TAU/6)*d*.6*C,0)); M(gabung(J),bahan('plastik')); }
-    else { const palang=(a,b,t)=>J.push(batang([Math.cos(a)*3,Math.sin(a)*3,0],[Math.cos(b)*(d+.5),Math.sin(b)*(d+.5),0],t*1.25,t,8)); 
-      if (jenis==='palang') for (let i=0;i<5;i++) palang(i*TAU/5,i*TAU/5,1.7); else if (jenis==='cabang') for (let i=0;i<3;i++) { palang(i*TAU/3,i*TAU/3-.34,1.5); palang(i*TAU/3,i*TAU/3+.34,1.5); } else for (let i=0;i<5;i++) { palang(i*TAU/5-.35,i*TAU/5-.14,1.05); palang(i*TAU/5+.35,i*TAU/5+.14,1.05); } M(gabung(J),v); }
-    M(new THREE.CylinderGeometry(3.8*C,3.8*C,9*C,20).rotateX(Math.PI/2),bahan('alu'));
-    if (cakram) { const R=d*.6, L=[]; const s=new THREE.Shape(); s.absarc(0,0,R*C,0,TAU); const o=new THREE.Path(); o.absarc(0,0,R*.66*C,0,TAU,true); s.holes.push(o); for (let i=0;i<18;i++) { const a=i/18*TAU, h2=new THREE.Path(), e=R*(i%2?.78:.89); h2.absarc(Math.cos(a)*e*C,Math.sin(a)*e*C,.55*C,0,TAU,true); s.holes.push(h2); }
-      M(new THREE.ExtrudeGeometry(s,{depth:.45*C,bevelEnabled:false,curveSegments:32}).translate(0,0,5*C),bahan('cakram')); for (let i=0;i<5;i++) L.push(batang([0,0,5.1],[Math.cos(i*TAU/5)*R*.72,Math.sin(i*TAU/5)*R*.72,5.1],.9,.7,6)); M(gabung(L),bahan('besi')); }
-    else M(new THREE.CylinderGeometry(d*.42*C,d*.42*C,6.6*C,28).rotateX(Math.PI/2),bahan('aluGelap'));
+    else { const palang=(a,b,t)=>J.push(batang([Math.cos(a)*3,Math.sin(a)*3,0],[Math.cos(b)*(d+.5),Math.sin(b)*(d+.5),0],t*1.25,t,8)), pelek=(n,t)=>{ for (let i=0;i<n;i++) palang(i*TAU/n,i*TAU/n,t); };
+      if (jenis==='palang') pelek(5,1.7); else if (jenis==='palang3') pelek(3,2.5); else if (jenis==='palang6') pelek(6,1.25); else if (jenis==='bintang') for (let i=0;i<10;i++) palang(i*TAU/10,i*TAU/10+(i%2?.1:-.1),.85); else if (jenis==='cabang') for (let i=0;i<3;i++) { palang(i*TAU/3,i*TAU/3-.34,1.5); palang(i*TAU/3,i*TAU/3+.34,1.5); } else for (let i=0;i<5;i++) { palang(i*TAU/5-.35,i*TAU/5-.14,1.05); palang(i*TAU/5+.35,i*TAU/5+.14,1.05); } M(gabung(J),v); }
+    M(new THREE.CylinderGeometry(3.8*C,3.8*C,9*C,20).rotateX(Math.PI/2),warnai(o.hub,'alu'));
+    if (cakram) { const R=d*.6, L=[]; const s=new THREE.Shape(); if (o.gelombang) for (let i=0;i<=120;i++) { const a=i/120*TAU, e=R*(1.02+.045*Math.cos(a*12))*C; s[i?'lineTo':'moveTo'](Math.cos(a)*e,Math.sin(a)*e); } else s.absarc(0,0,R*C,0,TAU); const lb=new THREE.Path(); lb.absarc(0,0,R*.66*C,0,TAU,true); s.holes.push(lb); for (let i=0;i<18;i++) { const a=i/18*TAU, h2=new THREE.Path(), e=R*(i%2?.78:.89); h2.absarc(Math.cos(a)*e*C,Math.sin(a)*e*C,.55*C,0,TAU,true); s.holes.push(h2); }
+      M(new THREE.ExtrudeGeometry(s,{depth:.45*C,bevelEnabled:false,curveSegments:32}).translate(0,0,5*C),bahan('cakram')); for (let i=0;i<5;i++) L.push(batang([0,0,5.1],[Math.cos(i*TAU/5)*R*.72,Math.sin(i*TAU/5)*R*.72,5.1],.9,.7,6)); M(gabung(L),bahan('besi'));
+      // cincin sensor ABS: gelang bergerigi kecil di sisi dalam piringan
+      if (o.abs) M(gabung([new THREE.TorusGeometry(R*.5*C,.5*C,6,40).translate(0,0,6.1*C),...Array.from({length:40},(_,i)=>new THREE.BoxGeometry(1.5*C,.62*C,.9*C).translate(R*.56*C,0,6.1*C).rotateZ(i/40*TAU))]),bahan('alu')); }
+    else { // tromol: mangkok rem tertutup dengan sirip pendingin
+      M(new THREE.CylinderGeometry(d*.46*C,d*.46*C,7.4*C,36).rotateX(Math.PI/2),warnai(o.hub,'aluGelap')); M(gabung([-2.2,0,2.2].map(z=>new THREE.TorusGeometry(d*.46*C,.42*C,6,36).translate(0,0,z*C)).concat(new THREE.CylinderGeometry(d*.36*C,d*.4*C,1*C,30).rotateX(Math.PI/2).translate(0,0,4.1*C))),bahan('alu')); }
     return G;
   }
   function knalpot(tambah, m, lv, gx={}) {
@@ -120,6 +125,25 @@ const Motor3D = (() => {
     H(new THREE.SphereGeometry(13.6*C,36,26).scale(1.1,1,.92),helm); H(new THREE.SphereGeometry(13.9*C,32,18,Math.PI-1.12,2.24,1.12,.78).scale(1.1,1,.93),'visor'); H(new THREE.SphereGeometry(10*C,24,16).scale(1.02,.62,.98).translate(6.4*C,-7.6*C,0),helm); H(new THREE.BoxGeometry(5*C,1.1*C,8*C).translate(15.5*C,-7*C,0),'plastik');
     pinggul.add(kepala); tubuh.kepala=kepala; G.userData.kepala=kepala; G.userData.tubuh=tubuh; return G;
   }
+  // ---------- bahan dan bagian modifikasi yang dipakai semua perakit ----------
+  function racik(g, buang) { const M=new Map(), pakai=(k,d)=>{ const w=g[k]; if (!w||w==='bawaan') return d; if (w==='krom') return 'krom'; if (!M.has(w)) { const q=new THREE.MeshPhysicalMaterial({color:w,metalness:.45,roughness:.32,clearcoat:.7}); buang.push(q); M.set(w,q); } return M.get(w); };
+    const kn={hitam:'besi',krom:'krom',titan:'titan',emas:'emas',tembaga:'leher'}[g.warnaKnalpot], R=rem(g), oR={gelombang:g.piringan==='gelombang',jari:g.warnaJari,lis:g.warnaLis,hub:g.warnaTromol,abs:R.abs};
+    return {pakai, rem:R, kaliper:pakai('warnaKaliper','emas'), handel:pakai('warnaTuas','krom'), grip:pakai('warnaGrip','karet'), mesin:m=>m==='aluGelap'?pakai('warnaMesin',m):m, knalpot:m=>kn&&['krom','titan','besi','aluGelap','alu'].includes(m)?kn:m, tabung:pakai('warnaTabung','emas'),
+      depan:(r,l,ck,tw,b)=>roda(r,l,velgD(g),warnaVelgD(g),ck,tw,b,oR), belakang:(r,l,tw,b)=>roda(r,l,velgB(g),warnaVelgB(g),R.cakramB,tw,b,oR)}; }
+  // kaliper belakang untuk cakram, atau tuas dan kawat rem untuk tromol. A = as belakang
+  function remBelakang(pas, ke, A, X, zk=6) { const [x,y]=A; if (X.rem.cakramB) { pas(panel(`M${x+3} ${y-17}L${x+12} ${y-14}L${x+10} ${y-5}L${x+3} ${y-8}Z`,2.2,'',.8),X.kaliper,ke).position.z=zk*C; pas(batang([x+6,y-9,zk+1.6],[x+2,y,zk+2.4],1.1,1.1,8),'aluGelap',ke); pas(pipa([[x+10,y-13,zk],[x+20,y-15,zk+1],[x+34,y-10,zk]],.42,16,5),'karet',ke); if (X.rem.abs) pas(pipa([[x+5,y-4,zk+1],[x+14,y-9,zk+2],[x+34,y-8,zk+1]],.3,14,5),'besi',ke); }
+    else { pas(batang([x+1,y+5,zk],[x-1,y+13,zk+1],1,.8,8),'krom',ke); pas(batang([x-1,y+13,zk+1],[x+34,y+7,zk],.45,.45,6),'krom',ke); } }
+  // garpu pengganti: terbalik (tabung besar di atas) atau memakai karet pelindung. true = sudah dibuat
+  function garpuModif(pas, g, pt, z, warna, atas=.86) { const j=g.garpuD; if (!j||j==='pabrik') return false; const B=(a,b,r1,r2,m)=>pas(batang([...pt(a),z],[...pt(b),z],r1,r2,16),m,'frontFork');
+    if (j==='usd') { B(0,.1,3.4,2.5,'aluGelap'); B(.08,.36,1.8,1.8,'krom'); B(.34,atas+.1,3,3,warna||'emas'); B(.33,.37,3.4,3.4,'aluGelap'); }
+    else { B(0,.44,2.6,3,warna||'aluGelap'); B(.42,atas,1.8,1.8,'krom'); for (let i=0;i<6;i++) B(.44+i*.045,.47+i*.045,3.3,2.5,'karet'); } return true; }
+  const adaTabung=g=>g.shockB==='tabung'||g.shockB==='gandatabung', shockGanda=g=>g.shockB==='ganda'||g.shockB==='gandatabung';
+  // tabung gas terpisah di samping sokbreker, dengan selang dan kenop setelan. T(t) = titik sepanjang sokbreker
+  function tabungShock(pas, T, X, geser=-7.4) { const p=T(.66), q=T(1.02), k=v=>[v[0]+geser,v[1],v[2]]; pas(batang(k(p),k(q),2.3,2.3,18),X.tabung,'rearShock'); pas(gabung([batang(k(q),k(T(1.05)),2.5,2.1,18),batang(k(T(.64)),k(p),2.1,2.5,18)]),'aluGelap','rearShock'); pas(batang(T(.96),k(T(.98)),1.1,1.1,10),'alu','rearShock'); pas(batang(T(.0),[T(.0)[0]-3.4,T(.0)[1],T(0)[2]],1.2,1.2,10),X.tabung,'rearShock'); }
+  // spion bulat kecil di ujung setang
+  function spionBulat(pas, st, S, ke) { for (const s of [-1,1]) { const x=st[0]-3.4, y=st[1]+1.1, z=s*(S+3); pas(batang([x,y,z],[x-1,y-10,z+s*3],.7,.7,8),'aluGelap',ke); pas(new THREE.CylinderGeometry(4.6*C,4.6*C,1.2*C,22).rotateZ(Math.PI/2).translate((x-1)*C,-(y-13)*C,(z+s*3)*C),'plastik',ke); pas(new THREE.CircleGeometry(4*C,22).rotateY(-Math.PI/2).translate((x-1.7)*C,-(y-13)*C,(z+s*3)*C),'cermin',ke); } }
+  // isi kolong jok yang terlihat saat bodi belakang dicopot: boks bagasi, tangki bensin, aki, dan penyangga jok
+  function isiKolong(pas, ke, yj, tinggi=0) { const y=yj; pas(panel(`M22 ${y+4}L48 ${y+3}L46 ${y+18}L30 ${y+18}Z`,8.4,'',1.4),'plastik',ke); pas(panel(`M-16 ${y+3}L18 ${y+4}L16 ${y+13}L-6 ${y+12}Z`,8,'',1.8),'alu',ke); pas(new THREE.CylinderGeometry(3*C,3*C,1.6*C,20).translate(-6*C,-(y+1.4)*C,0),'krom',ke); pas(new THREE.BoxGeometry(9*C,7*C,7*C).translate(24*C,-(y+21)*C,0),'besi',ke); pas(gabung([[40,-1],[12,-1],[-14,-1]].flatMap(([x,q])=>[-1,1].map(s=>batang([x,y+8,s*7],[x,y+q,s*7],.9)))),'besi',ke); }
   // g sama dengan gambar 2D. Hasil: Group dengan userData {depan, belakang, goyang, orang}
   function semburan(ujung) { const api=new THREE.Group(); { const f=(r,l,c,o)=>{const q=new THREE.Mesh(new THREE.ConeGeometry(r*C,l*C,14,1,true).rotateZ(Math.PI/2).translate(-l/2*C,0,0),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));api.add(q)}; f(4,44,'#2f8cff',.75); f(2.3,24,'#d8f3ff',.95); } api.position.copy(V(...ujung)); api.rotation.z=-.25; api.visible=false; return api; }
   function jadiHantu(luar) { luar.traverse(o=>{ if (o.isMesh) { o.material=o.material.clone(); o.material.transparent=true; o.material.opacity=.32; o.material.depthWrite=false; o.castShadow=false; } }); }
@@ -130,5 +154,5 @@ const Motor3D = (() => {
   const label=id=>pembuat(id).label(id);
   let gl_=null; function glow() { if (gl_) return gl_; const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'), q=x.createRadialGradient(64,64,2,64,64,64); q.addColorStop(0,'rgba(255,255,255,1)'); q.addColorStop(.4,'rgba(255,255,255,.4)'); q.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=q; x.fillRect(0,0,128,128); return gl_=new THREE.CanvasTexture(c); }
   function lepaskan(o) { const tetap=new Set([...Object.values(BAHAN),...Object.values(BAN)]), geo=new Set(simpan.values()); if (o.userData.glb) return Model3D.lepaskan(o,{geo,bahan:tetap}); o.traverse(q=>{ if (q.isMesh) { if (!geo.has(q.geometry)) q.geometry.dispose(); if (!tetap.has(q.material)) q.material.dispose(); } }); (o.userData.buang||[]).forEach(q=>q.dispose()); }
-  return {buat, label, lepaskan, glow, gabung, batang, C, get detail(){return detail}, set detail(v){detail=v}, alat:{C,V,pipa,batang,gabung,panel,halus,bahan,cat,roda,knalpot,pengendara,teksturBodi,teksturPelat,simpan,semburan,jadiHantu,ringkas}};
+  return {buat, label, lepaskan, glow, gabung, batang, C, get detail(){return detail}, set detail(v){detail=v}, alat:{racik,remBelakang,garpuModif,adaTabung,shockGanda,tabungShock,spionBulat,isiKolong,C,V,pipa,batang,gabung,panel,halus,bahan,cat,roda,knalpot,pengendara,teksturBodi,teksturPelat,simpan,semburan,jadiHantu,ringkas}};
 })();

@@ -108,6 +108,9 @@ function roda(c, x, y, r, jenis, warna, putar, lebar, cakram) {
   if (jenis==='cakram') { bulat(c,0,0,d,gelap(warna,-.1)); bulat(c,0,0,d*.74,gelap(warna,-.3)); for (let i=0;i<6;i++) bulat(c,...P(i*TAU/6,d*.56),2,'#141416'); }
   else if (jenis==='jari') { c.beginPath(); for (let i=0;i<28;i++) { const a=i*TAU/28,b=a+(i%2?.7:-.7); c.moveTo(...P(b,4)); c.lineTo(...P(a,d)); } c.strokeStyle='#cfd2d6'; c.lineWidth=.5; c.stroke(); }
   else if (jenis==='palang') for (let i=0;i<5;i++) garis(c,[P(i*TAU/5,3),P(i*TAU/5,d)],warna,3.4);
+  else if (jenis==='palang3') for (let i=0;i<3;i++) garis(c,[P(i*TAU/3,3),P(i*TAU/3,d)],warna,4.6);
+  else if (jenis==='palang6') for (let i=0;i<6;i++) garis(c,[P(i*TAU/6,3),P(i*TAU/6,d)],warna,2.4);
+  else if (jenis==='bintang') for (let i=0;i<10;i++) garis(c,[P(i*TAU/10,3),P(i*TAU/10+(i%2?.1:-.1),d)],warna,1.6);
   else if (jenis==='cabang') for (let i=0;i<3;i++) { const a=i*TAU/3; garis(c,[P(a,3),P(a,d*.45),P(a-.42,d)],warna,2.8); garis(c,[P(a,d*.45),P(a+.42,d)],warna,2.8); }
   else for (let i=0;i<5;i++) { const a=i*TAU/5; garis(c,[P(a-.35,4),P(a-.13,d)],warna,1.9); garis(c,[P(a+.35,4),P(a+.13,d)],warna,1.9); }
   c.beginPath(); c.arc(0,0,d,0,TAU); c.strokeStyle=warna; c.lineWidth=2.4; c.stroke();
@@ -115,6 +118,18 @@ function roda(c, x, y, r, jenis, warna, putar, lebar, cakram) {
   else bulat(c,0,0,d*.36,'#8b8f96');
   bulat(c,0,0,3.6,'#4b4e54'); bulat(c,0,0,1.6,'#b9bdc4'); c.restore();
 }
+// ---------- pilihan modifikasi per bagian. Kunci yang tidak ada berarti bawaan pabrik ----------
+const COPOT = {depan:['Tameng depan',1.6], dek:['Sayap samping dan kolong',1.4], belakang:['Bodi belakang',1.8], batok:['Batok setang',.4], spatborD:['Spatbor depan',.4], spatborB:['Spatbor belakang',.3], behel:['Behel',.6], kaca:['Kaca depan',.4], pelat:['Dudukan pelat',.3]};
+const LEPAS_LAMA = ['depan','dek','behel','kaca']; // arti pilihan lama "bodi dilepas", totalnya tetap 4 kg
+const copot = g => { const o={}; for (const k in COPOT) o[k] = g['x_'+k] !== undefined ? g['x_'+k]==='ya' : g.bodi==='lepas' && LEPAS_LAMA.includes(k); o.apa = o.depan||o.dek||o.belakang; return o; };
+const velgD = g => g.velgD||g.velg, velgB = g => g.velgB||g.velg, warnaVelgD = g => g.warnaVelgD||g.warnaVelg, warnaVelgB = g => g.warnaVelgB||g.warnaVelg;
+// rem bawaan: matic CBS = cakram depan dan tromol belakang, matic ABS = cakram depan dan belakang dengan cincin sensor
+const REM_PABRIK = {bongsor:'abs', cempreng:'tromol', sepuh:'tromol', asap:'tromol', raja_250:'abs'};
+const REM = {cbs:['CBS',0], tromol:['Tromol belakang',0], cakram:['Cakram belakang',.8], abs:['ABS',1.6]};
+const pilihanRem = id => MATIC.includes(id) ? ['cbs','abs'] : ['tromol','cakram','abs'];
+const remPabrik = id => REM_PABRIK[id] || (MATIC.includes(id) ? 'cbs' : 'cakram');
+const rem = g => { const p=pilihanRem(g.jenis), k=p.includes(g.rem)?g.rem:remPabrik(g.jenis); return {jenis:k, abs:k==='abs', cakramB:k==='cakram'||k==='abs'}; };
+const spion = g => g.spion || (g.setang==='jepit' ? 'lepas' : 'standar');
 const warnaShock = g => (g.warnaShock==='krom' ? '#dfe3e8' : g.warnaShock) || (g.cat==='#d81e2c' ? '#ffd21f' : '#d81e2c'), warnaGarpu = g => g.warnaGarpu && g.warnaGarpu!=='bawaan' ? g.warnaGarpu : null;
 const LIVERY = {polos:'Polos', garis:'Garis balap', kilat:'Petir', api:'Lidah api', kotak:'Kotak finis'};
 function livery(c, g) {
@@ -159,22 +174,22 @@ function knalpot(c, m, lv) {
   c.fillStyle='#0c0c0d'; c.fillRect(-p-5,-2.6,4,5.2); c.restore();
 }
 function motor(c, g, o) {
-  const m=RANGKA[g.jenis]?g.jenis:'cempreng', K=RANGKA[m], B=BODI[m], O=o||{}, r=jariRoda(m), rd=m==='lumpur'?34:r, WB=K.wb, lepas=g.bodi==='lepas', cvt=MATIC.includes(m);
+  const m=RANGKA[g.jenis]?g.jenis:'cempreng', K=RANGKA[m], B=BODI[m], O=o||{}, r=jariRoda(m), rd=m==='lumpur'?34:r, WB=K.wb, xx=copot(g), lepas=xx.apa, cvt=MATIC.includes(m);
   const lv=g.knalpot||0, put=O.putar||0, tebal=(g.ban==='cacing'?4:{bongsor:9.5,kilat:8.5,lanang:8.5,ngebul:8,klasik:8,lumpur:9}[m]||7), cp=g.ceper==='ya'?5:0, fy=r-rd, krom='#c3c7cc', rk=lepas?g.aksen:'#2b2d31';
   c.save();
   if (g.neon && g.neon!=='mati') { c.save(); c.globalAlpha=.6; c.translate(WB/2,r); c.scale(1,.2); const q=c.createRadialGradient(0,0,4,0,0,95); q.addColorStop(0,g.neon); q.addColorStop(1,'transparent'); c.fillStyle=q; c.fillRect(-100,-100,200,200); c.restore(); }
   c.rotate(-(O.angkat||0));
   if (O.lampu) { const y=-60+cp, q=c.createLinearGradient(WB-10,0,WB+200,0); q.addColorStop(0,'rgba(255,244,205,.5)'); q.addColorStop(1,'rgba(255,244,205,0)'); poli(c,[[WB-12,y-4],[WB+200,y+14],[WB+200,r],[WB-12,y+6]],q); }
   // roda, lengan ayun, garpu
-  roda(c,0,0,r,g.velg,g.warnaVelg,put,tebal,!['cempreng','sepuh','gembul','lincah','klasik','asap'].includes(m));
-  roda(c,WB,fy,rd,g.velg,g.warnaVelg,put*r/rd,tebal*.86,true);
+  roda(c,0,0,r,velgB(g),warnaVelgB(g),put,tebal,rem(g).cakramB);
+  roda(c,WB,fy,rd,velgD(g),warnaVelgD(g),put*r/rd,tebal*.86,true);
   if (!cvt) { garis(c,[[0,0],[42,-5]],['kilat','lanang','ngebul','raja_250','sangar_250_2t'].includes(m)?krom:'#3a3d43',5.5); garis(c,[[2,-4],[44,-9]],'#8a7d55',1.3); garis(c,[[2,4],[44,3]],'#8a7d55',1.3); bulat(c,0,0,7,'#6f737a'); }
   bulat(c,0,0,3,'#d0d3d7');
   c.save(); c.translate(0,cp);
   const kep=K.kep, fx=WB-1, fyy=fy-cp;
   garis(c,[[fx,fyy],kep],'#d2d5d9',3.6); { const t=m==='lumpur'?.55:.42; garis(c,[[fx,fyy],[fx+(kep[0]-fx)*t,fyy+(kep[1]-fyy)*t]],warnaGarpu(g)||'#4a4d53',6); }
   isi(c,`M${WB-13} ${fyy-13}l6-3l4 6l-6 4z`,'#d8a11e'); // kaliper
-  if (m!=='lumpur') { const q=rd+3.4; c.save(); c.translate(WB,fyy); c.beginPath(); c.arc(0,0,q+1.8,-2.75,-.85); c.arc(0,0,q-2.2,-.8,-2.7,true); c.closePath(); c.fillStyle=lepas?'#26282c':g.cat; c.fill(); c.strokeStyle='rgba(0,0,0,.4)'; c.lineWidth=.7; c.stroke(); garis(c,[[-13,-12],[-14,-q]],lepas?'#26282c':g.cat,4); c.restore(); }
+  if (m!=='lumpur'&&!xx.spatborD) { const q=rd+3.4; c.save(); c.translate(WB,fyy); c.beginPath(); c.arc(0,0,q+1.8,-2.75,-.85); c.arc(0,0,q-2.2,-.8,-2.7,true); c.closePath(); c.fillStyle=lepas?'#26282c':g.cat; c.fill(); c.strokeStyle='rgba(0,0,0,.4)'; c.lineWidth=.7; c.stroke(); garis(c,[[-13,-12],[-14,-q]],lepas?'#26282c':g.cat,4); c.restore(); }
   // sokbreker belakang
   const sb=['kilat','lanang','jago','lumpur','ngebul','raja_250','sangar_250_2t'].includes(m)?[[22,-6],[34,-34]]:[[3,-3-cp],[13,-34]]; garis(c,sb,krom,2.2); { const [a,b]=sb; for (let i=1;i<8;i++) { const t=i/9+.08, x=a[0]+(b[0]-a[0])*t, y=a[1]+(b[1]-a[1])*t; garis(c,[[x-3.4,y+1],[x+3.4,y-1]],warnaShock(g),1.5); } }
   // rangka
@@ -196,14 +211,14 @@ function motor(c, g, o) {
   if (B.sein&&!lepas) isi(c,B.sein,'#ff9d2e');
   // lampu depan dan kaca
   const nyala=O.lampu?'#fffdf0':'#dfe6e8';
-  if (B.kaca&&!lepas) { isi(c,B.kaca,'rgba(70,95,105,.62)'); c.strokeStyle='rgba(255,255,255,.4)'; c.lineWidth=.8; c.stroke(J(B.kaca)); }
+  if (B.kaca&&!xx.kaca) { isi(c,B.kaca,'rgba(70,95,105,.62)'); c.strokeStyle='rgba(255,255,255,.4)'; c.lineWidth=.8; c.stroke(J(B.kaca)); }
   if (B.bulat) { const [x,y,q]=B.bulat; if (m==='asap') garis(c,[kep,[x,y]],'#26282c',5); bulat(c,x-1,y,q,'#26282c'); c.beginPath(); c.ellipse(x+5,y,4.6,q-.6,0,0,TAU); c.fillStyle=nyala; c.fill(); c.strokeStyle=krom; c.lineWidth=1.5; c.stroke(); }
   else { if (B.plat) isi(c,B.plat,g.cat); isi(c,B.lampu,'#15171a'); c.save(); c.clip(J(B.lampu)); c.translate(.8,.4); isi(c,B.lampu,nyala); c.restore(); c.strokeStyle='#15171a'; c.lineWidth=1.4; c.stroke(J(B.lampu)); }
   // setang, tuas, spion
   let st=K.st; if (g.setang==='jepit'&&m!=='kilat'&&m!=='ngebul') st=[st[0]+4,st[1]+8];
   if (['asap','ngebul','lanang','lumpur','kilat','bongsor'].includes(m)) garis(c,[[kep[0]-1,kep[1]-4],[kep[0]-4,st[1]+2],st],'#33363b',3.2);
   garis(c,[[st[0]+4,st[1]+1],[st[0]-8,st[1]+2]],'#121315',4.6); garis(c,[[st[0]+5,st[1]+3],[st[0]-4,st[1]+7]],krom,1.2);
-  if (g.setang!=='jepit') { const q=st[1]-17; garis(c,[[st[0]+4,st[1]],[st[0]+5,q+4]],'#202226',1.5); isi(c,`M${st[0]-3} ${q-3}q8-4 13 0l-1 7q-7 3-11 0z`,'#202226'); }
+  if (spion(g)!=='lepas') { const q=st[1]-17; garis(c,[[st[0]+4,st[1]],[st[0]+5,q+4]],'#202226',1.5); isi(c,`M${st[0]-3} ${q-3}q8-4 13 0l-1 7q-7 3-11 0z`,'#202226'); }
   garis(c,[[K.kk[0]-4,K.kk[1]+1],[K.kk[0]+6,K.kk[1]+1]],'#1a1b1e',3);
   if (O.orang) orang(c,g,K,st);
   c.restore(); c.restore();

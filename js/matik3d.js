@@ -122,9 +122,9 @@ const Matik3D = (() => {
 
   // ---------- perakit ----------
   function buat(g, opsi={}) {
-    const {C,V,pipa,batang,gabung,panel,bahan,cat,roda,knalpot,pengendara,teksturBodi,teksturPelat} = Motor3D.alat;
+    const {C,V,pipa,batang,gabung,panel,bahan,cat,roda,knalpot,pengendara,teksturBodi,teksturPelat,racik,remBelakang,garpuModif,adaTabung,shockGanda,tabungShock,spionBulat,isiKolong} = Motor3D.alat;
     const id=g.jenis, SL=SLOT[id], A0=SILUET[SL.siluet], lb=SL.lebar||1, maxi=SL.siluet==='maxi', sporty=SL.siluet==='sporty'||!!A0.tajam, dual=maxi||!!A0.dual, U={...A0}; for (const k in SL.ubah||{}) U[k]=Array.isArray(SL.ubah[k])?SL.ubah[k]:{...A0[k],...SL.ubah[k]}; const P=majukan(U,(SL.wb||U.wb)-U.wb), acuan=k=>typeof k==='number'?P.lapis[k].D:P[k];
-    const r=jariRoda(id), WB=P.wb, lepas=g.bodi==='lepas', lv=g.knalpot||0, cp=g.ceper==='ya'?5:0, cacing=g.ban==='cacing', kk={mount:0,tinggi:0,keras:5,...g.kaki}, mt=kk.mount, LP=WB+mt, miring=kk.tinggi/LP, buang=[];
+    const r=jariRoda(id), WB=P.wb, xx=copot(g), lepas=xx.apa, lv=g.knalpot||0, cp=g.ceper==='ya'?5:0, cacing=g.ban==='cacing', kk={mount:0,tinggi:0,keras:5,...g.kaki}, mt=kk.mount, LP=WB+mt, miring=kk.tinggi/LP, buang=[];
     const luar=new THREE.Group(), poros=new THREE.Group(), engsel=new THREE.Group(), badan=new THREE.Group(); luar.add(poros); poros.position.y=r*C; poros.add(engsel); engsel.position.x=LP*C; engsel.rotation.z=-miring; engsel.add(badan); badan.position.set(-WB*C,-cp*C,0);
     // letak as belakang dilihat dari badan (y ke bawah, seperti alat lain)
     const cs=Math.cos(miring), sn=Math.sin(miring), A=[WB-LP*cs, LP*sn-cp];
@@ -134,21 +134,21 @@ const Matik3D = (() => {
     wadah('bodyShell',0,0); wadah('frontMask',P.kep[0],-P.kep[1]); wadah('deckOrSpine',56,4); wadah('seat',P.jok.i[0][0],P.jok.i[0][1]); wadah('frontFork',P.kep[0],-P.kep[1]); wadah('rearShock',...sbAtas); wadah('kemudi',P.kep[0],-P.kep[1]); wadah('buntut',P.lb[0],-P.lb[1]);
     // bak CVT dan knalpot memakai koordinat as belakang, tetapi berputar di baut mounting, jadi keduanya bergeser bersama roda belakang
     for (const n of ['swingarmOrCvtCase','exhaust']) wadah(n, A[0]+engselCvt[0]*cs-engselCvt[1]*sn, -A[1]+engselCvt[0]*sn+engselCvt[1]*cs, miring, ...engselCvt);
-    const pas=(geo,mat,ke)=>{ const o=new THREE.Mesh(geo,typeof mat==='string'?bahan(mat):mat); o.castShadow=o.receiveShadow=true; grup[ke].add(o); return o; };
+    const X=racik(g,buang); const pas=(geo,mat,ke)=>{ const o=new THREE.Mesh(geo,typeof mat==='string'?bahan(mat):mat); o.castShadow=o.receiveShadow=true; grup[ke].add(o); return o; };
     const peta=teksturBodi(g,P.lipat), bodi=cat('#ffffff',{map:peta}), polos=cat(g.cat), polos2=cat(g.cat,{side:THREE.DoubleSide,envMapIntensity:.42}), aks=cat(g.aksen), garpu=new THREE.MeshPhysicalMaterial({color:warnaGarpu(g)||'#5c6067',metalness:.45,roughness:.3,clearcoat:.8});
-    const pegas=g.warnaShock==='krom'?bahan('krom'):new THREE.MeshPhysicalMaterial({color:warnaShock(g),metalness:0,roughness:.5,clearcoat:.25,emissive:warnaShock(g),emissiveIntensity:.18}), kulitJok=new THREE.MeshStandardMaterial({color:g.jok,roughness:.78}), rk=lepas?aks:'besi'; buang.push(peta,bodi,polos,polos2,aks,garpu,kulitJok);
+    const pegas=g.warnaShock==='krom'?bahan('krom'):new THREE.MeshPhysicalMaterial({color:warnaShock(g),metalness:0,roughness:.5,clearcoat:.25,emissive:warnaShock(g),emissiveIntensity:.18}), kulitJok=new THREE.MeshStandardMaterial({color:g.jok,roughness:.78}), rk=X.pakai('warnaRangka',lepas?aks:'besi'); buang.push(peta,bodi,polos,polos2,aks,garpu,kulitJok);
 
     // roda: ban cacing menipiskan profil ban dan velg
-    const tb=cacing?4.2:P.ban?P.ban[0]:maxi?9.6:sporty?8:id==='klasik'?8:7.4, jb=cacing?'halus':'jalan', bl=roda(r,tb,g.velg,g.warnaVelg,maxi||sporty,cacing?4.4:P.ban?P.ban[1]:maxi?12.5:sporty?10:8.4,jb), dp=roda(r,tb*.92,g.velg,g.warnaVelg,true,cacing?4:maxi?10:tb,jb); bl.name='rearWheel'; dp.name='frontWheel'; poros.add(bl,dp); dp.position.x=LP*C;
+    const tb=cacing?4.2:P.ban?P.ban[0]:maxi?9.6:sporty?8:id==='klasik'?8:7.4, jb=cacing?'halus':'jalan', bl=X.belakang(r,tb,cacing?4.4:P.ban?P.ban[1]:maxi?12.5:sporty?10:8.4,jb), dp=X.depan(r,tb*.92,true,cacing?4:maxi?10:tb,jb); bl.name='rearWheel'; dp.name='frontWheel'; poros.add(bl,dp); dp.position.x=LP*C;
 
     // garpu depan
     const kep=P.kep, fy=-cp, pt=t=>[WB+(kep[0]-WB)*t,fy+(kep[1]-fy)*t];
-    for (const s of [-1,1]) { const z=s*(maxi?9.6:8); pas(batang([...pt(0),z],[...pt(.42),z],maxi?2.9:2.5,maxi?3.3:2.9,14),warnaGarpu(g)?garpu:'aluGelap','frontFork'); pas(batang([...pt(.42),z],[...pt(.84),z],maxi?2:1.7,maxi?2:1.7,12),'krom','frontFork'); }
+    for (const s of [-1,1]) { const z=s*(maxi?9.6:8); if (garpuModif(pas,g,pt,z,warnaGarpu(g)?garpu:null,.84)) continue; pas(batang([...pt(0),z],[...pt(.42),z],maxi?2.9:2.5,maxi?3.3:2.9,14),warnaGarpu(g)?garpu:'aluGelap','frontFork'); pas(batang([...pt(.42),z],[...pt(.84),z],maxi?2:1.7,maxi?2:1.7,12),'krom','frontFork'); }
     { const p=pt(.84); pas(new THREE.BoxGeometry(6*C,2.4*C,(maxi?24:20)*C).translate(p[0]*C,-p[1]*C,0),'besi','frontFork'); pas(batang([...p,0],kep.concat(0),2.6,2.6,14),rk,'frontFork'); }
-    pas(batang([WB,fy,-10.5],[WB,fy,10.5],1.4),'krom','frontFork'); pas(panel(`M${WB-15} ${fy-14}L${WB-7} ${fy-17}L${WB-4} ${fy-8}L${WB-12} ${fy-5}Z`,2.2,'',.8),'emas','frontFork').position.z=6*C;
+    pas(batang([WB,fy,-10.5],[WB,fy,10.5],1.4),'krom','frontFork'); pas(panel(`M${WB-15} ${fy-14}L${WB-7} ${fy-17}L${WB-4} ${fy-8}L${WB-12} ${fy-5}Z`,2.2,'',.8),X.kaliper,'frontFork').position.z=6*C;
     const lengkung=(q,lebar,mulai,panjang,runcing=2.4,turun=4)=>{ const L=[]; for (let i=0;i<=8;i++) { const u=i/8*2-1; L.push(new THREE.Vector2((q-Math.abs(u)**runcing*turun)*C,u*lebar*C)); } for (let i=8;i>=0;i--) { const u=i/8*2-1; L.push(new THREE.Vector2((q-1.2-Math.abs(u)**runcing*turun)*C,u*(lebar-.7)*C)); } return new THREE.LatheGeometry(L,rapat(26),0,panjang).rotateX(Math.PI/2).rotateZ(mulai); };
-    const hitam2=bahan('plastik2'); pas(lengkung(r+3.2,Math.max(6.4,tb*.72+2.4),2.3,sporty?1.75:2.1,sporty?1.5:2.6,sporty?5:4),lepas?hitam2:polos2,'frontFork').position.set(WB*C,-fy*C,0);
-    for (const s of [-1,1]) pas(batang([WB,fy,s*(maxi?9.6:8)],[WB-9,fy-r,s*6],.9),'besi','frontFork');
+    const hitam2=bahan('plastik2'); if (!xx.spatborD) pas(lengkung(r+3.2,Math.max(6.4,tb*.72+2.4),2.3,sporty?1.75:2.1,sporty?1.5:2.6,sporty?5:4),g.bodi==='lepas'?hitam2:polos2,'frontFork').position.set(WB*C,-fy*C,0);
+    if (!xx.spatborD) for (const s of [-1,1]) pas(batang([WB,fy,s*(maxi?9.6:8)],[WB-9,fy-r,s*6],.9),'besi','frontFork');
 
     // rangka, terlihat saat bodi dilepas
     const R=(a,b,t,z=0)=>pas(z?gabung([batang([...a,-z],[...b,-z],t),batang([...a,z],[...b,z],t)]):batang([...a,0],[...b,0],t),rk,'deckOrSpine');
@@ -157,45 +157,46 @@ const Matik3D = (() => {
     // dek dan spine
     pas(badanX(P.dek,lb),'plastik','deckOrSpine');
     if (P.karpet) { const [a,b,w,y]=P.karpet; pas(gabung(Array.from({length:9},(_,i)=>new THREE.BoxGeometry((b-a)*C,.5*C,1.5*C).translate((a+b)/2*C,y*C,(i-4)*w*.235*C))),'karet','deckOrSpine'); }
-    if (P.spine) pas(badanX(P.spine),lepas?'plastik':maxi||P.dual?bodi:'plastik','deckOrSpine');
+    if (P.spine) pas(badanX(P.spine),xx.depan&&xx.dek?'plastik':maxi||P.dual?bodi:'plastik','deckOrSpine');
     if (maxi) for (const s of [-1,1]) pas(gabung(Array.from({length:6},(_,i)=>new THREE.BoxGeometry(1.6*C,.5*C,8.5*C).translate((62+i*6)*C,6.3*C,s*16.6*C))),'karet','deckOrSpine');
 
     // bodi belakang
-    pas(badanX(P.badan,lb),bodi,'bodyShell');
-    if (!P.spine) { const i=P.badan.i, [x,b,t,w]=i[0]; pas(badanX({nb:3.4,nt:3,sh:.6,i:[[x+1.6,b+1,t-1.5,w-1],[x-.4,b,t+.2,w+1],[x-5,b-.6,t+1,Math.min(w+3.6,i[1][3]+.5)]]},lb),'plastik','bodyShell'); } // penutup depan jok
-    if (!lepas) { if (P.rok) pas(badanX(P.rok,lb),P.rokM||(sporty&&!P.tajam?aks:polos),'bodyShell'); if (P.sisi) pas(badanX(P.sisi,lb),maxi||P.dual?bodi:'plastik','bodyShell'); }
-    if (P.hias) for (const h of P.hias) { const muka=h.di==='tameng'||typeof h.di==='number'; if (lepas&&(muka||h.di==='sisi')) continue; pas(petakSisi(acuan(h.di),muka,h.p,muka&&typeof h.di==='number'?1:lb),h.m==='aks'?aks:h.m,muka?'frontMask':'bodyShell'); }
+    if (!xx.belakang) pas(badanX(P.badan,lb),bodi,'bodyShell'); else isiKolong(pas,'deckOrSpine',-P.jok.i[2][1]);
+    if (!P.spine&&!xx.belakang) { const i=P.badan.i, [x,b,t,w]=i[0]; pas(badanX({nb:3.4,nt:3,sh:.6,i:[[x+1.6,b+1,t-1.5,w-1],[x-.4,b,t+.2,w+1],[x-5,b-.6,t+1,Math.min(w+3.6,i[1][3]+.5)]]},lb),'plastik','bodyShell'); } // penutup depan jok
+    if (!xx.dek) { if (P.rok) pas(badanX(P.rok,lb),P.rokM||(sporty&&!P.tajam?aks:polos),'bodyShell'); if (P.sisi) pas(badanX(P.sisi,lb),maxi||P.dual?bodi:'plastik','bodyShell'); }
+    if (P.hias) for (const h of P.hias) { const muka=h.di==='tameng'||typeof h.di==='number'; if (muka?xx.depan:h.di==='sisi'||h.di==='rok'?xx.dek:h.di==='spine'?false:xx.belakang) continue; pas(petakSisi(acuan(h.di),muka,h.p,muka&&typeof h.di==='number'?1:lb),h.m==='aks'?aks:h.m,muka?'frontMask':'bodyShell'); }
     pas(badanX(P.jok,lb*.98),kulitJok,'seat');
-    if (maxi) pas(gabung([-1,1].map(s=>pipa([[12,-56.5,s*17.6],[4,-58,s*17.6],[-14,-60,s*16.7],[-32,-62,s*13.2]],.45,24,6))),aks,'seat');
+    if (maxi&&!xx.belakang) pas(gabung([-1,1].map(s=>pipa([[12,-56.5,s*17.6],[4,-58,s*17.6],[-14,-60,s*16.7],[-32,-62,s*13.2]],.45,24,6))),aks,'seat');
 
     // muka depan
-    if (!lepas) {
+    if (!xx.depan) {
       pas(tamengY(P.tameng,lb),bodi,'frontMask'); for (const l of P.lapis||[]) pas(tamengY(l.D),l.m==='bodi'?bodi:l.m,'frontMask'); pas(tamengY(P.dalam,lb),'plastik','frontMask');
       pas(petak(acuan(P.sein.di),P.sein.p,lb,.5),'sein','frontMask');
       if (P.tajam&&!P.lapis) pas(petak(P.tameng,[[0,25,9],[4,24,11],[8,21,15]],1,.35),'kisi','frontMask');
       if (sporty&&!P.tajam) { pas(petak(P.tameng,[[0,26,8],[4,25,10],[8,22.5,14]],1,.35),'kisi','frontMask'); pas(petak(P.tameng,[[10,24,20.6],[14,25.6,21.6],[18.4,28,25.4]],1,.45),aks,'frontMask'); }
-      if (maxi) pas(petak(P.tameng,[[0,34.5,24],[7,33.5,24.5],[12,30.5,26]],1,.35),'kisi','frontMask'); if (P.kaca) pas(visor(P.kaca),'kaca','frontMask');
+      if (maxi) pas(petak(P.tameng,[[0,34.5,24],[7,33.5,24.5],[12,30.5,26]],1,.35),'kisi','frontMask'); if (P.kaca&&!xx.kaca) pas(visor(P.kaca),'kaca','frontMask');
       if (SL.siluet==='dekrata'&&!SL.bulat) pas(petak(P.tameng,[[0,30,22],[6,29.4,22.6],[10,27.5,24.5]],1,.35),'kisi','frontMask');
       if (SL.bulat) pas(petak(P.tameng,[[0,55,6],[1.1,55,6]],1,.45),'krom','frontMask');
     }
-    if (P.batok) pas(tamengY(P.batok,lb),P.batokM||polos,'kemudi');
+    if (P.batok&&!xx.batok) pas(tamengY(P.batok,lb),P.batokM||polos,'kemudi');
     const lampu=new THREE.Vector3(), diMuka=P.lampu.di!=='batok', LD=acuan(P.lampu.di), gl=diMuka?'frontMask':'kemudi';
     if (SL.bulat) { const [x,y,q]=SL.bulat; pas(new THREE.SphereGeometry(q*1.08*C,rapat(28),rapat(18)).scale(.9,1,1).translate((x-1)*C,y*C,0),polos,'frontMask'); const k=new THREE.SphereGeometry(q*.98*C,rapat(36),rapat(18),0,Math.PI*2,0,Math.PI/2), pp=k.attributes.position, uu=k.attributes.uv; for (let i=0;i<pp.count;i++) uu.setXY(i,.5+pp.getX(i)/(q*.98*C)*.5,.5-pp.getZ(i)/(q*.98*C)*.5); k.rotateZ(-Math.PI/2).rotateX(Math.PI/2).scale(.3,1,1).translate((x+6)*C,y*C,0); pas(k,'lampuBulat','frontMask'); pas(new THREE.TorusGeometry(q*C,1*C,8,rapat(32)).rotateY(Math.PI/2).translate((x+5.4)*C,y*C,0),'krom','frontMask'); lampu.copy(V(x+9,-y)); }
-    else if (!(lepas&&diMuka)) { pas(petak(LD,P.lampu.p,lb,.45),'lensa',gl); pas(petak(LD,P.lampu.p,lb,.85,P.lampu.led),'led',gl);
+    else if (!(diMuka?xx.depan:xx.batok)) { pas(petak(LD,P.lampu.p,lb,.45),'lensa',gl); pas(petak(LD,P.lampu.p,lb,.85,P.lampu.led),'led',gl);
       if (diMuka) pas(gabung([1,-1].map(s=>pipa(P.lampu.p.map(([z,a])=>[depanX(LD,a+.7,z*lb,lb)+.7,-(a+.7),s*z*lb]),.4,24,6))),'lampu','frontMask');
       const [z,a,b]=P.lampu.p[1]; lampu.set(depanX(LD,(a+b)/2,z,lb)*C,(a+b)/2*C,0); }
-    else { pas(new THREE.SphereGeometry(6*C,20,14).scale(.6,1,1.2).translate((kep[0]+6)*C,-(kep[1]-6)*C,0),'lensa','frontMask'); pas(new THREE.SphereGeometry(4.4*C,18,12).scale(.6,.8,1.3).translate((kep[0]+8)*C,-(kep[1]-6)*C,0),'led','frontMask'); lampu.copy(V(kep[0]+10,kep[1]-6)); } // lampu darurat saat tameng dilepas
+    else { pas(new THREE.SphereGeometry(6*C,20,14).scale(.6,1,1.2).translate((kep[0]+6)*C,-(kep[1]-6)*C,0),'lensa','kemudi'); pas(new THREE.SphereGeometry(4.4*C,18,12).scale(.6,.8,1.3).translate((kep[0]+8)*C,-(kep[1]-6)*C,0),'led','kemudi'); lampu.copy(V(kep[0]+10,kep[1]-6)); } // lampu darurat saat tameng dilepas
 
     // kemudi
     let st=P.st; const jepit_=g.setang==='jepit'; if (jepit_) st=[st[0]+3,st[1]+7]; const S=P.setang;
     pas(pipa([[st[0]-3,st[1]+1,-S],[st[0]+2,st[1],-S*.62],[kep[0]-6,st[1]+(jepit_?0:4),-7],[kep[0]-6,st[1]+(jepit_?0:4),7],[st[0]+2,st[1],S*.62],[st[0]-3,st[1]+1,S]],1.25,rapat(36),8),'besi','kemudi'); pas(batang([kep[0],kep[1]+2,0],[kep[0]-6,st[1]+4,0],2.2),'besi','kemudi');
-    for (const s of [-1,1]) { pas(batang([st[0],st[1]+.4,s*S*.7],[st[0]-3.4,st[1]+1.1,s*(S+2)],2,2.1,14),'karet','kemudi'); pas(pipa([[st[0]+3,st[1]+1,s*S*.6],[st[0]+6,st[1]+2,s*S*.78],[st[0]+2,st[1]+3,s*(S+2)]],.6,14,6),'krom','kemudi'); pas(new THREE.BoxGeometry(4*C,4*C,5*C).translate((st[0]+2)*C,-st[1]*C,s*S*.6*C),'plastik','kemudi');
-      if (!jepit_) { const z=S*.58; pas(pipa([[st[0]+2,st[1],s*z],[st[0]+4,st[1]-9,s*(z+5)],[st[0]+3,st[1]-15,s*(z+11)]],.6,12,6),'besi','kemudi'); pas(new THREE.SphereGeometry(5.4*C,18,12).scale(.42,maxi||sporty?.6:.78,maxi||sporty?1.4:1.15).translate((st[0]+3)*C,-(st[1]-19)*C,s*(z+13)*C),'plastik','kemudi'); pas(new THREE.CircleGeometry(4.6*C,20).scale(maxi||sporty?1.45:1.2,maxi||sporty?.6:.78,1).rotateY(-Math.PI/2).translate((st[0]+.55)*C,-(st[1]-19)*C,s*(z+13)*C),'cermin','kemudi'); } }
+    for (const s of [-1,1]) { pas(batang([st[0],st[1]+.4,s*S*.7],[st[0]-3.4,st[1]+1.1,s*(S+2)],2,2.1,14),X.grip,'kemudi'); pas(pipa([[st[0]+3,st[1]+1,s*S*.6],[st[0]+6,st[1]+2,s*S*.78],[st[0]+2,st[1]+3,s*(S+2)]],.6,14,6),X.handel,'kemudi'); pas(new THREE.BoxGeometry(4*C,4*C,5*C).translate((st[0]+2)*C,-st[1]*C,s*S*.6*C),'plastik','kemudi');
+      if (spion(g)==='standar') { const z=S*.58; pas(pipa([[st[0]+2,st[1],s*z],[st[0]+4,st[1]-9,s*(z+5)],[st[0]+3,st[1]-15,s*(z+11)]],.6,12,6),'besi','kemudi'); pas(new THREE.SphereGeometry(5.4*C,18,12).scale(.42,maxi||sporty?.6:.78,maxi||sporty?1.4:1.15).translate((st[0]+3)*C,-(st[1]-19)*C,s*(z+13)*C),'plastik','kemudi'); pas(new THREE.CircleGeometry(4.6*C,20).scale(maxi||sporty?1.45:1.2,maxi||sporty?.6:.78,1).rotateY(-Math.PI/2).translate((st[0]+.55)*C,-(st[1]-19)*C,s*(z+13)*C),'cermin','kemudi'); } }
+    if (spion(g)==='bulat') spionBulat(pas,st,S,'kemudi');
     { const d=new THREE.Group(); d.position.set((maxi?103:st[0]+5)*C,(maxi?71:-st[1]+3.5)*C,0); d.rotation.z=maxi?1:.8; grup.kemudi.add(d); for (const [h,a,b,y,w] of [[2.4,4.4,maxi?11:8,0,'plastik'],[.3,3.5,maxi?9.6:6.8,1.3,'layar']]) { const o=new THREE.Mesh(new THREE.CylinderGeometry(1,1,h*C,24).scale(a*C,1,b*C).translate(0,y*C,0),bahan(w)); o.castShadow=true; d.add(o); } }
     pas(pipa([[st[0]+3,st[1]+2,S*.6],[kep[0]+2,st[1]+9,13],[kep[0]+1,kep[1]+8,10],[pt(.4)[0]-3,pt(.4)[1],10.5],[WB-10,fy-13,8.5]],.42,rapat(34),5),'karet','kemudi');
 
     // sisi kiri: bak CVT besar. Sisi kanan: kipas atau radiator, lalu knalpot
-    const mz=(geo,mat)=>pas(geo,mat,'swingarmOrCvtCase');
+    const mz=(geo,mat)=>pas(geo,X.mesin(mat),'swingarmOrCvtCase'); remBelakang(pas,'swingarmOrCvtCase',[0,0],X);
     mz(panel("M-11-6C-9-15 2-18 14-16L48-14C58-12 60 1 51 6C36 11 10 11-2 9C-10 7-13 1-11-6Z",5.6),'aluGelap').position.z=-8*C;
     mz(panel("M-7-5C-5-12 4-14 14-12.6L46-11C53-9 54 0 47 3.4C34 7 10 7.6 0 6C-7 4.4-8.6 0-7-5Z",2.1,'',1.2),'alu').position.z=-14.6*C;
     mz(new THREE.CylinderGeometry(5.6*C,5.6*C,.9*C,rapat(28)).rotateX(Math.PI/2).translate(41*C,4*C,-17*C),'aluGelap'); mz(new THREE.CylinderGeometry(4.4*C,4.4*C,.9*C,rapat(24)).rotateX(Math.PI/2).translate(4*C,2.4*C,-17*C),'aluGelap');
@@ -207,19 +208,20 @@ const Matik3D = (() => {
     else { mz(new THREE.CylinderGeometry(7.4*C,7.8*C,3*C,rapat(30)).rotateX(Math.PI/2).translate(43*C,4*C,10.6*C),'plastik'); mz(gabung(Array.from({length:12},(_,i)=>new THREE.BoxGeometry(5*C,.5*C,.6*C).translate(3.6*C,0,0).rotateZ(i*Math.PI/6).translate(43*C,4*C,12.3*C))),'aluGelap'); }
     mz(gabung(Array.from({length:8},(_,i)=>new THREE.CylinderGeometry(6*C,6*C,.7*C,16).rotateZ(Math.PI/2).translate((54+i*1.7)*C,6*C,2*C))),'alu'); mz(batang([0,0,-11],[0,0,12],1.5),'krom');
     for (const s of [-1,1]) { const p=[60,-4], q=[52-A[0]*0+Math.min(0,A[0]),-7], z=s*9.5; pas(batang([...p,z],[...q,z],1.9,1.9,10),'krom','deckOrSpine'); for (const e of [p,q]) pas(new THREE.CylinderGeometry(2.6*C,2.6*C,2.4*C,14).rotateX(Math.PI/2).translate(e[0]*C,-e[1]*C,z*C),'aluGelap','deckOrSpine'); }
-    const geserKnalpot=maxi?3.4:sporty?1.4:0, u0=knalpot((geo,mat)=>{const o=pas(geo,mat,'exhaust');o.position.z=geserKnalpot*C;return o},id,lv,g), ujung=[u0[0]+A[0],u0[1]+A[1],u0[2]+geserKnalpot];
-    if (!lepas&&lv<2) pas(panel("M-26-1L6 5L4 11L-24 4Z",.8,'',.5),'plastik','exhaust').position.z=(19.4+geserKnalpot)*C;
+    const geserKnalpot=maxi?3.4:sporty?1.4:0, u0=knalpot((geo,mat)=>{const o=pas(geo,X.knalpot(mat),'exhaust');o.position.z=geserKnalpot*C;return o},id,lv,g), ujung=[u0[0]+A[0],u0[1]+A[1],u0[2]+geserKnalpot];
+    if (lv<2&&(g.warnaKnalpot||'bawaan')==='bawaan') pas(panel("M-26-1L6 5L4 11L-24 4Z",.8,'',.5),'plastik','exhaust').position.z=(19.4+geserKnalpot)*C;
 
     // shock belakang: titik bawah ikut bak CVT, titik atas ikut bodi, jadi sudutnya berubah saat ceper, ditinggikan, atau mounting dipanjangkan
-    for (const z of dual?[-13.5,13.5]:[-12.5]) { const a=[A[0]+1,A[1]-5], b=[sbAtas[0],-sbAtas[1]], T=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,z], L=[], N=rapat(90); pas(batang(T(0),T(1),1.3),'krom','rearShock'); pas(batang(T(0),T(.4),2),'besi','rearShock'); for (let i=0;i<=N;i++) { const q=i/N*Math.PI*2*7, p=T(.1+i/N*.8); L.push([p[0]+Math.cos(q)*3.5,p[1],z+Math.sin(q)*3.5]); } pas(pipa(L,.62+kk.keras*.05,rapat(140),6),pegas,'rearShock'); for (const t of [.07,.93]) pas(batang(T(t-.02),T(t+.02),4.5,4.5,16),'alu','rearShock'); if (dual) { const p=T(.98); pas(batang([p[0]-3,p[1]+4,z],[p[0]-9,p[1]+9,z],1.9,1.9,12),pegas,'rearShock'); } }
+    for (const z of dual?[-13.5,13.5]:shockGanda(g)?[-12.5,13.5]:[-12.5]) { const a=[A[0]+1,A[1]-5], b=[sbAtas[0],-sbAtas[1]], T=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,z], L=[], N=rapat(90); pas(batang(T(0),T(1),1.3),'krom','rearShock'); pas(batang(T(0),T(.4),2),'besi','rearShock'); for (let i=0;i<=N;i++) { const q=i/N*Math.PI*2*7, p=T(.1+i/N*.8); L.push([p[0]+Math.cos(q)*3.5,p[1],z+Math.sin(q)*3.5]); } pas(pipa(L,.62+kk.keras*.05,rapat(140),6),pegas,'rearShock'); for (const t of [.07,.93]) pas(batang(T(t-.02),T(t+.02),4.5,4.5,16),'alu','rearShock'); if (adaTabung(g)) tabungShock(pas,T,X); else if (dual) { const p=T(.98); pas(batang([p[0]-3,p[1]+4,z],[p[0]-9,p[1]+9,z],1.9,1.9,12),pegas,'rearShock'); } }
 
     // buntut
-    { const [y,w,h]=P.ekor, x=P.badan.i[P.badan.i.length-1][0], o=pas(pipa(sporty?[[x+7,-y+2.4,-w],[x+1,-y+.4,-w*.5],[x-1.6,-y,0],[x+1,-y+.4,w*.5],[x+7,-y+2.4,w]]:[[x+5,-y,-w],[x+.6,-y,-w*.6],[x-1,-y,0],[x+.6,-y,w*.6],[x+5,-y,w]],1,24,10),'merah','buntut'); o.scale.set(1,1,1); if (h>1.4) { const k=pas(new THREE.SphereGeometry(1,24,14).scale(4.4*C,h*C,w*C).translate((x+3)*C,y*C,0),'merah','buntut'); k.castShadow=false; } }
-    const lbk=P.lb; pas(batang([lbk[0]+9,lbk[1]+5,0],[lbk[0]-5,lbk[1]+27,0],1.6),'plastik','buntut'); pas(new THREE.BoxGeometry(1.4*C,21*C,(maxi?14:sporty?8:11)*C).rotateZ(-.42).translate((lbk[0]+2)*C,-(lbk[1]+15)*C,0),'plastik','buntut');
+    if (xx.belakang) { pas(batang([-22,-42,0],[P.lb[0]+3,P.lb[1]+3,0],1.5),rk,'buntut'); pas(new THREE.BoxGeometry(3*C,4*C,12*C).translate((P.lb[0]+1)*C,-(P.lb[1]-1)*C,0),'merah','buntut'); }
+    else { const [y,w,h]=P.ekor, x=P.badan.i[P.badan.i.length-1][0], o=pas(pipa(sporty?[[x+7,-y+2.4,-w],[x+1,-y+.4,-w*.5],[x-1.6,-y,0],[x+1,-y+.4,w*.5],[x+7,-y+2.4,w]]:[[x+5,-y,-w],[x+.6,-y,-w*.6],[x-1,-y,0],[x+.6,-y,w*.6],[x+5,-y,w]],1,24,10),'merah','buntut'); o.scale.set(1,1,1); if (h>1.4) { const k=pas(new THREE.SphereGeometry(1,24,14).scale(4.4*C,h*C,w*C).translate((x+3)*C,y*C,0),'merah','buntut'); k.castShadow=false; } }
+    const lbk=P.lb; if (!xx.pelat) { pas(batang([lbk[0]+9,lbk[1]+5,0],[lbk[0]-5,lbk[1]+27,0],1.6),'plastik','buntut'); pas(new THREE.BoxGeometry(1.4*C,21*C,(maxi?14:sporty?8:11)*C).rotateZ(-.42).translate((lbk[0]+2)*C,-(lbk[1]+15)*C,0),'plastik','buntut');
     { const t=teksturPelat(g.plat), m=new THREE.MeshStandardMaterial({map:t,roughness:.5,side:THREE.DoubleSide}), o=pas(new THREE.PlaneGeometry(24*C,9*C),m,'buntut'); buang.push(t); o.rotation.y=-Math.PI/2; o.position.set((lbk[0]-6)*C,-(lbk[1]+19)*C,0); }
-    for (const s of [-1,1]) { pas(batang([lbk[0]+5,lbk[1]+7,s*4],[lbk[0]+2,lbk[1]+8,s*13],.7),'plastik','buntut'); pas(new THREE.SphereGeometry(2.5*C,12,8).scale(1.6,.6,1).translate((lbk[0]+1)*C,-(lbk[1]+8)*C,s*14*C),'sein','buntut'); }
-    { const o=pas(lengkung(r+4,Math.max(5.4,tb*.8),2.5,maxi?1.95:1.7,2.6,3),hitam2,'swingarmOrCvtCase'); o.position.y=.6*C; }
-    if (!lepas) { const j=P.jok.i, y=-(j[j.length-1][2]-2.5), x=j[j.length-1][0]; if (sporty) for (const s of [-1,1]) pas(pipa([[x+36,y+9,s*11.8],[x+24,y+3,s*12.6],[x+8,y-2,s*9.4],[x+2,y-2,s*6]],1.15,24,8),'plastik','seat'); else { const w=maxi?17:14.6; pas(pipa([[x+42,y+8,w-4],[x+36,y+3,w],[x+18,y,w+.4],[x+3,y-2,w-3],[x-4,y-2.6,w*.45],[x-5.4,y-2.6,0],[x-4,y-2.6,-w*.45],[x+3,y-2,3-w],[x+18,y,-w-.4],[x+36,y+3,-w],[x+42,y+8,4-w]],maxi?1.5:1.1,rapat(56),8),maxi?'plastik':'alu','seat'); } }
+    for (const s of [-1,1]) { pas(batang([lbk[0]+5,lbk[1]+7,s*4],[lbk[0]+2,lbk[1]+8,s*13],.7),'plastik','buntut'); pas(new THREE.SphereGeometry(2.5*C,12,8).scale(1.6,.6,1).translate((lbk[0]+1)*C,-(lbk[1]+8)*C,s*14*C),'sein','buntut'); } }
+    if (!xx.spatborB) { const o=pas(lengkung(r+4,Math.max(5.4,tb*.8),2.5,maxi?1.95:1.7,2.6,3),hitam2,'swingarmOrCvtCase'); o.position.y=.6*C; }
+    if (!xx.behel) { const j=P.jok.i, y=-(j[j.length-1][2]-2.5), x=j[j.length-1][0]; if (sporty) for (const s of [-1,1]) pas(pipa([[x+36,y+9,s*11.8],[x+24,y+3,s*12.6],[x+8,y-2,s*9.4],[x+2,y-2,s*6]],1.15,24,8),'plastik','seat'); else { const w=maxi?17:14.6; pas(pipa([[x+42,y+8,w-4],[x+36,y+3,w],[x+18,y,w+.4],[x+3,y-2,w-3],[x-4,y-2.6,w*.45],[x-5.4,y-2.6,0],[x-4,y-2.6,-w*.45],[x+3,y-2,3-w],[x+18,y,-w-.4],[x+36,y+3,-w],[x+42,y+8,4-w]],maxi?1.5:1.1,rapat(56),8),maxi?'plastik':'alu','seat'); } }
     pas(batang([46,3,-9],[32,16,-16],1,1,8),'besi','deckOrSpine');
 
     if (g.neon&&g.neon!=='mati') { const n=new THREE.Mesh(new THREE.PlaneGeometry(2.1,1.3),new THREE.MeshBasicMaterial({color:g.neon,map:Motor3D.glow(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false})); n.rotation.x=-Math.PI/2; n.position.set(LP/2*C,.012,0); luar.add(n); const t=new THREE.Mesh(gabung([-1,1].map(s=>batang([56,5.4,s*9],[94,5.4,s*9],.7))),new THREE.MeshBasicMaterial({color:g.neon})); grup.deckOrSpine.add(t); }
