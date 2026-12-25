@@ -110,6 +110,7 @@ const Model3D = (() => {
     // peran warna: nama material dulu. Kalau tidak ada yang bernama cat, pilih material polos terluas di bodyShell
     for (const b of O.bahan) { const q = peran(b); if (q) O.peran.set(b, q); }
     if (![...O.peran.values()].includes('cat')) { let luas = 0, pilih = null; for (const n of ['bodyShell','frontMask']) for (const {g, b} of O.sub[n] ? O.sub[n].mesh : []) if (!b.map && !b.transparent && b.color && !O.peran.has(b) && g.index.count > luas) { luas = g.index.count; pilih = b; } if (pilih) O.peran.set(pilih, 'cat'); else catat(id, 'tidak ada material cat. Beri nama "cat" atau "paint" supaya warna motor bisa diganti'); }
+    akar.traverse(o => { if (o.userData && o.userData.buntut === 'game') O.buntutGame = true; }); // pelat, sein, dan lampu belakang diserahkan ke game supaya nomornya bisa diganti
     if (O.tri > 120000) catat(id, `${Math.round(O.tri/1000)} ribu segitiga, bisa berat di HP. Sasarannya di bawah 60 ribu`);
     if (O.sub.exhaust) O.ujung = ujungKnalpot(O.sub.exhaust); return O;
   }
@@ -123,18 +124,30 @@ const Model3D = (() => {
   function rampingkan(O, n) { const S = O.sub[n]; if (S.ramping) return S.ramping; const R = n === 'rearWheel' ? O.r : O.rd; let w = 0; const tiap = f => { for (const {g} of S.mesh) f(g.attributes.position); }; tiap(p => { for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i), p.getY(i)) > R*.86) w = Math.max(w, Math.abs(p.getZ(i))); });
     const k = w > 0 ? Math.min(1, .027/w) : 1; return S.ramping = S.mesh.map(({g, b}) => { const h = g.clone(), p = h.attributes.position; for (let i = 0; i < p.count; i++) { const t = Math.min(1, Math.max(0, (Math.hypot(p.getX(i), p.getY(i))/R - .66)/.12)); p.setZ(i, p.getZ(i)*(1 - (1-k)*t)); } h.computeVertexNormals(); h.computeBoundingSphere(); O.geo.push(h); return {g:h, b}; }); }
 
+  // ---------- modifikasi pada model luar ----------
+  // Bagian yang diubah di menu Tampilan diambil dari bentuk buatan game, sisanya tetap dari .glb. Hasil: daftar node yang diganti
+  function diganti(g, O) {
+    const x = copot(g), b = k => !g[k] || g[k] === 'bawaan', livery = g.livery && g.livery !== 'polos', remLain = rem(g).jenis !== remPabrik(g.jenis), rodaUmum = !b('warnaLis') || !b('warnaTromol') || remLain || (O.buntutGame && g.ban === 'cacing'), G = new Set(), kalau = (n, s) => { if (s) G.add(n); };
+    kalau('bodyShell', x.belakang || livery); kalau('frontMask', x.depan || x.kaca || livery); kalau('deckOrSpine', x.apa || !b('warnaRangka')); kalau('seat', x.behel);
+    kalau('frontWheel', velgD(g) !== 'pabrik' || warnaVelgD(g) !== g.warnaVelg || rodaUmum || (g.piringan && g.piringan !== 'bulat')); kalau('rearWheel', velgB(g) !== 'pabrik' || warnaVelgB(g) !== g.warnaVelg || rodaUmum || (rem(g).cakramB && g.piringan && g.piringan !== 'bulat'));
+    kalau('frontFork', x.apa || x.spatborD || x.batok || spion(g) !== 'standar' || g.setang === 'jepit' || (g.garpuD && g.garpuD !== 'pabrik') || !b('warnaGarpu') || !b('warnaGrip') || !b('warnaTuas') || !b('warnaKaliper') || !b('warnaRangka'));
+    kalau('rearShock', (g.shockB && g.shockB !== 'pabrik') || !!g.warnaShock); kalau('swingarmOrCvtCase', x.spatborB || remLain || !b('warnaMesin') || (rem(g).cakramB && !b('warnaKaliper'))); kalau('exhaust', (g.knalpot || 0) > 1 || !b('warnaKnalpot'));
+    if (O.buntutGame) G.add('buntut'); return G;
+  }
+  const IKUT = {bodyShell:[], frontFork:['kemudi'], swingarmOrCvtCase:['mesin'], buntut:['buntut']}; // sub-grup tambahan milik bentuk game yang ikut dengan tiap node
+
   // ---------- merakit satu motor ----------
   function buat(g, opsi = {}) {
     const id = g.jenis, D = data.get(id), O = D.T, {pengendara, semburan, jadiHantu, batang, gabung} = Motor3D.alat, {WB, r, rd} = O, K = RANGKA[id];
     const cp = g.ceper === 'ya' ? .05 : 0, kk = {mount:0, tinggi:0, keras:5, ...g.kaki}, mt = kk.mount/100, LP = WB + mt, miring = kk.tinggi/100/LP, cacing = g.ban === 'cacing', buang = [];
     const luar = new THREE.Group(), poros = new THREE.Group(), engsel = new THREE.Group(), badan = new THREE.Group(); luar.add(poros); poros.position.y = r; poros.add(engsel); engsel.position.set(LP, rd-r, 0); engsel.rotation.z = -miring; engsel.add(badan); badan.position.set(-WB, -cp-(rd-r), 0);
     const cs = Math.cos(miring), sn = Math.sin(miring), dx = -LP, dy = -(rd-r), A = new THREE.Vector3(WB + dx*cs - dy*sn, dx*sn + dy*cs + cp + (rd-r), 0); // as belakang dilihat dari badan
-    const warnaMat = new Map(), bahanUntuk = b => { const q = O.peran.get(b); if (!q) return b; if (!warnaMat.has(b)) { const m = b.clone(); m.color.set({cat:g.cat, aksen:g.aksen, jok:g.jok, velg:g.warnaVelg}[q] || '#888'); if (q === 'cat' || q === 'aksen') m.color.multiplyScalar(.8); buang.push(m); warnaMat.set(b, m); } return warnaMat.get(b); };
+    const warnaMat = new Map(), bahanUntuk = b => { const q = O.peran.get(b); if (!q) return b; if (!warnaMat.has(b) && O.buntutGame && (q === 'cat' || q === 'aksen')) { const m = Motor3D.alat.cat(q === 'cat' ? g.cat : g.aksen); m.side = b.side; buang.push(m); warnaMat.set(b, m); } // cat yang sama persis dengan bagian buatan game
+      if (!warnaMat.has(b)) { const m = b.clone(); m.color.set({cat:g.cat, aksen:g.aksen, jok:g.jok, velg:g.warnaVelg}[q] || '#888'); if (q === 'cat' || q === 'aksen') m.color.multiplyScalar(.8); buang.push(m); warnaMat.set(b, m); } return warnaMat.get(b); };
     const isi = (G, L) => { for (const {g:geo, b} of L) { const o = new THREE.Mesh(geo, bahanUntuk(b)); o.castShadow = !(b.transparent && b.opacity < .9); o.receiveShadow = true; G.add(o); } return G; };
     const rig = {}, grup = n => { const G = new THREE.Group(); G.name = n; rig[n] = G; return G; };
 
     for (const n of ['bodyShell','frontMask','deckOrSpine','seat']) { const S = O.sub[n], G = grup(n); if (S) { G.position.copy(S.p); isi(G, S.mesh); } badan.add(G); }
-    { const x = copot(g); if (x.depan) rig.frontMask.visible = false; if (x.belakang) rig.bodyShell.visible = false; }
     // roda berputar di as masing-masing
     for (const n of ['rearWheel','frontWheel']) { const S = O.sub[n], G = grup(n); if (S) isi(G, cacing ? rampingkan(O, n) : S.mesh); poros.add(G); } rig.frontWheel.position.set(LP, rd-r, 0); if (O.sub.rearWheel) rig.rearWheel.position.copy(O.sub.rearWheel.p); if (O.sub.frontWheel) { rig.frontWheel.position.copy(O.sub.frontWheel.p); rig.frontWheel.position.x += mt; }
     // lengan ayun/CVT dan knalpot terikat ke as belakang
@@ -143,11 +156,16 @@ const Model3D = (() => {
     const regang = (n, bawah, baru) => { const S = O.sub[n], G = grup(n); badan.add(G); if (!S) return; G.position.copy(S.p); const a = bawah.clone().sub(S.p), b = baru.clone().sub(S.p), sa = Math.atan2(a.x, -a.y), sb = Math.atan2(b.x, -b.y), t = new THREE.Group(), d = new THREE.Group(); G.rotation.z = sb; t.scale.y = Math.hypot(b.x, b.y)/(Math.hypot(a.x, a.y) || 1); d.rotation.z = -sa; G.add(t); t.add(d); isi(d, S.mesh); };
     { const as = new THREE.Vector3(WB, rd-r, 0); regang('frontFork', as, as.clone().setY(as.y+cp)); const S = O.sub.rearShock, q = S ? new THREE.Vector3((S.kb.min.x+S.kb.max.x)/2, S.kb.min.y, 0) : as; regang('rearShock', q, new THREE.Vector3(A.x + q.x*cs - q.y*sn, A.y + q.x*sn + q.y*cs, 0)); }
 
+    // pasang bagian hasil modifikasi. Kerangka koordinatnya sama: as roda belakang dan jarak sumbu roda sudah disamakan saat model dibaca
+    const G = diganti(g, O); let lain = null;
+    if (G.size) { lain = Motor3D.prosedural({...g, neon:'mati'}, {}); const q = lain.userData, ambil = (n, induk) => { const o = q.rig[n]; if (!o) return; if (rig[n]) rig[n].removeFromParent(); induk.add(o); rig[n] = o; };
+      for (const n of G) { if (n === 'frontWheel' || n === 'rearWheel') { ambil(n, poros); continue; } if (n !== 'buntut') ambil(n, badan); for (const t of IKUT[n] || []) ambil(t, badan); }
+      const bersamaGeo = Motor3D.geoBersama(); q.poros.traverse(o => { if (o.isMesh && !bersamaGeo.has(o.geometry)) o.geometry.dispose(); }); buang.push(...q.buang); }
     if (g.neon && g.neon !== 'mati') { const n = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 1.3), new THREE.MeshBasicMaterial({color:g.neon, map:Motor3D.glow(), transparent:true, blending:THREE.AdditiveBlending, depthWrite:false})); n.rotation.x = -Math.PI/2; n.position.set(LP/2, .012, 0); luar.add(n); }
     // pengendara duduk di tinggi jok model
     let org = null; if (opsi.orang) { let pg = K.pg; const S = O.sub.seat; if (S) { let y = -9; for (const {g:geo} of S.mesh) { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) if (Math.abs((p.getX(i)+S.p.x)*100 - pg[0]) < 10) y = Math.max(y, p.getY(i)+S.p.y); } if (y > -9) pg = [pg[0], Math.min(pg[1]+20, Math.max(pg[1]-20, -(y*100+9)))]; } org = pengendara(g, {...K, pg}, K.st, 11); org.name = 'rider'; badan.add(org); }
-    const e = O.ujung || new THREE.Vector3(-.3, .08, .13), api = semburan([(A.x + e.x)*100, -(A.y + e.y)*100, e.z*100]); badan.add(api);
-    const M = O.sub.frontMask || O.sub.bodyShell, lampu = new THREE.Vector3(M.kb.max.x, (M.kb.min.y+M.kb.max.y)/2, 0);
+    const e = O.ujung || new THREE.Vector3(-.3, .08, .13), api = semburan([(A.x + e.x)*100, -(A.y + e.y)*100, e.z*100]); if (G.has('exhaust')) api.position.copy(lain.userData.api.position); badan.add(api);
+    const M = O.sub.frontMask || O.sub.bodyShell, lampu = new THREE.Vector3(M.kb.max.x, (M.kb.min.y+M.kb.max.y)/2, 0); if (G.has('frontMask') || G.has('frontFork')) lampu.copy(lain.userData.lampu);
     D.pakai++; D.kapan = ++jam; const bersama = {geo:new Set(O.geo), bahan:new Set(O.bahan)}; if (opsi.hantu) jadiHantu(luar);
     Object.assign(luar.userData, {depan:rig.frontWheel, belakang:rig.rearWheel, poros, badan, orang:org, api, lampu, r, rd, wb:LP, buang, rig, glb:{id, D, bersama}, mata:org ? org.userData.kepala.position.clone() : null}); return luar;
   }

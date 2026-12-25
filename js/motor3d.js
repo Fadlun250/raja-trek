@@ -151,8 +151,9 @@ const Motor3D = (() => {
   // model3d.js menggantinya dengan ./models/<motor_id>.glb bila berkasnya ada. opsi.kecil = gambar daftar, tidak memicu unduhan
   const pembuat=id=>[Gahar3D,Matik3D].find(q=>q.bisa(id))||Rangka3D, prosedural=(g,opsi)=>pembuat(g.jenis).buat(g,opsi);
   function buat(g, opsi={}) { const id=MOTOR[g.jenis]?g.jenis:'cempreng'; if (!opsi.kecil) Model3D.minta(id); let o=null; if (Model3D.ada(id)) try { o=Model3D.buat({...g,jenis:id},opsi); } catch(e) { Model3D.gagalkan(id,e); } o=o||prosedural(g,opsi); o.userData.jenis=id; return o; }
+  const geoBersama=()=>new Set(simpan.values());
   const label=id=>pembuat(id).label(id);
   let gl_=null; function glow() { if (gl_) return gl_; const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d'), q=x.createRadialGradient(64,64,2,64,64,64); q.addColorStop(0,'rgba(255,255,255,1)'); q.addColorStop(.4,'rgba(255,255,255,.4)'); q.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=q; x.fillRect(0,0,128,128); return gl_=new THREE.CanvasTexture(c); }
   function lepaskan(o) { const tetap=new Set([...Object.values(BAHAN),...Object.values(BAN)]), geo=new Set(simpan.values()); if (o.userData.glb) return Model3D.lepaskan(o,{geo,bahan:tetap}); o.traverse(q=>{ if (q.isMesh) { if (!geo.has(q.geometry)) q.geometry.dispose(); if (!tetap.has(q.material)) q.material.dispose(); } }); (o.userData.buang||[]).forEach(q=>q.dispose()); }
-  return {buat, label, lepaskan, glow, gabung, batang, C, get detail(){return detail}, set detail(v){detail=v}, alat:{racik,remBelakang,garpuModif,adaTabung,shockGanda,tabungShock,spionBulat,isiKolong,C,V,pipa,batang,gabung,panel,halus,bahan,cat,roda,knalpot,pengendara,teksturBodi,teksturPelat,simpan,semburan,jadiHantu,ringkas}};
+  return {buat, prosedural, geoBersama, label, lepaskan, glow, gabung, batang, C, get detail(){return detail}, set detail(v){detail=v}, alat:{racik,remBelakang,garpuModif,adaTabung,shockGanda,tabungShock,spionBulat,isiKolong,C,V,pipa,batang,gabung,panel,halus,bahan,cat,roda,knalpot,pengendara,teksturBodi,teksturPelat,simpan,semburan,jadiHantu,ringkas}};
 })();
