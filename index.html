@@ -22,8 +22,13 @@
 <div id="pentas"><span class="wd" id="ruang"><canvas id="garasi" role="img" aria-label="Motor kamu di bengkel"></canvas><span id="modeS" hidden>Sandbox</span><span id="siluet" hidden></span><span id="petunjuk">Memuat grafik 3D…</span></span><div id="info"><div><h2 id="nm"></h2><p id="jn"></p></div><div><h2 class="angka" id="et"></h2><p id="hp"></p></div></div></div>
 <main id="sisi"><nav role="tablist" id="tab"></nav><div id="isi"></div></main>
 </div>
+<div id="tirai" aria-hidden="true"></div>
+<section id="dunia" hidden aria-label="Eksplor">
+<div id="layarD"><div id="atasD"><button data-a="pulang">Keluar</button><div class="tg" role="group" aria-label="Mode"><button data-a="modeD" data-v="eksplor" aria-pressed="true">Eksplor</button><button data-a="modeD" data-v="drag" aria-pressed="false">Drag</button></div><span id="lajuD" class="j angka">0 km/jam</span></div><div id="zonaD" aria-live="polite"></div><button id="aksiD" data-a="aksiD" hidden></button></div>
+<div id="kendaliD"><div><button id="dk" aria-label="Belok kiri"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3 5 12l12 9z" fill="currentColor"/></svg></button><button id="dn" aria-label="Belok kanan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3l12 9L7 21z" fill="currentColor"/></svg></button></div><div><button id="dr">Rem, mundur</button><button id="dg">Gas</button></div></div>
+</section>
 <section id="balap" hidden aria-label="Balapan">
-<div id="layar"><canvas id="trek"></canvas><div id="atas"><button id="keluar" data-a="pulang">Keluar</button><button id="kam" data-a="kamera">Kamera</button><div id="jalur"><i id="pl"></i><i id="pm"></i></div><span id="wkt" class="j angka">0,00</span></div><div id="hudMiring" hidden><button id="nol" data-a="miringNol">Nol</button><span class="ukurM" aria-hidden="true"><i></i></span></div><div id="lampu"><i></i><i></i><i></i><i></i></div><div id="pesan" aria-live="polite"></div></div>
+<div id="layar"><canvas id="trek"></canvas><div id="atas"><button id="keluar" data-a="pulang">Keluar</button><button id="kam" data-a="kamera">Kamera</button><div id="jalur"><i id="pl"></i><i id="pm"></i></div><span id="wkt" class="j angka">0,00</span></div><div id="hudMiring" hidden><button id="nol" data-a="miringNol">Nol</button><span class="ukurM" aria-hidden="true"><i></i></span></div><div id="tgB" class="tg" role="group" aria-label="Mode" hidden><button data-a="modeD" data-v="eksplor" aria-pressed="false">Eksplor</button><button data-a="modeD" data-v="drag" aria-pressed="true">Drag</button></div><div id="lampu"><i></i><i></i><i></i><i></i></div><div id="pesan" aria-live="polite"></div></div>
 <div id="kendali"><div><button id="bo">Oper<small>panah kanan / E</small></button><button id="bk">Kopling<small>spasi</small></button></div><span class="wd"><canvas id="tako"></canvas></span><div><button id="bn">Nitro<small>N</small></button><button id="bg">Gas<small>panah atas / W</small></button></div></div>
 </section>
 <div class="dlg" id="dlg" hidden role="dialog" aria-modal="true"><div id="kotak"></div></div>
@@ -36,6 +41,7 @@
 <script src="js/gahar3d.js"></script>
 <script src="js/rangka3d.js"></script>
 <script src="js/model3d.js"></script>
+<script src="js/eksplor.js"></script>
 <script src="js/tiga.js"></script>
 <script src="js/miring.js"></script>
 <script src="js/derau.js"></script>

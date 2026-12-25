@@ -67,7 +67,7 @@ async function kirim(){ clearTimeout(awanJeda);awanJeda=0; if(!awanSiap)return; 
 function kirimNanti(){ if(awanSiap&&!awanJeda)awanJeda=setTimeout(kirim,1500) }
 const batas=(p,ms)=>Promise.race([p,new Promise((_,x)=>setTimeout(()=>x(new Error('lama')),ms))]);
 const ringkas=o=>`${Object.keys(o.punya).length} motor, ${rb(o.koin)} koin, terakhir memakai ${MOTOR[o.motor].nama} ${rb(o.punya[o.motor].mesin?isiCc(o.punya[o.motor].mesin.b,o.punya[o.motor].mesin.s):isiCc(MOTOR[o.motor].b,MOTOR[o.motor].s))} cc`;
-const tenang=f=>{ if(R||!$('dlg').hidden)setTimeout(()=>tenang(f),700);else f() };
+const tenang=f=>{ if(R||!$('dunia').hidden||!$('dlg').hidden)setTimeout(()=>tenang(f),700);else f() };
 function pakaiAkun(o){ try{localStorage.setItem(KUNCI+'-cadangan',JSON.stringify(S))}catch(e){} pasang(o);awanSiap=true;status='akun';try{localStorage.setItem(KUNCI,JSON.stringify(S))}catch(e){} gambar(); sambut() }
 async function hubungkan(){
   const ubahMuat=ubahAwal, punyaLokal=adaLokal;
@@ -89,7 +89,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&awanJeda)k
 // ---------- bengkel ----------
 function kanvas(el){const r=el.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1),w=Math.round(r.width*d),h=Math.round(r.height*d);if(el.width!==w||el.height!==h){el.width=w;el.height=h}const c=el.getContext('2d');c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,r.width,r.height);return [c,r.width,r.height]}
 const pakai3D=()=>S.grafis!=='2d'&&typeof THREE!=='undefined'&&Tiga.siap;
-function lukis(){ if($('garasi').offsetHeight<10||!$('balap').hidden)return; const tg=pakai3D()&&Tiga.bengkel($('ruang'),rupaKu());
+function lukis(){ if($('garasi').offsetHeight<10||!$('balap').hidden||!$('dunia').hidden)return; const tg=pakai3D()&&Tiga.bengkel($('ruang'),rupaKu());
   $('garasi').style.visibility=tg?'hidden':'visible'; { const l=tg?Motor3D.label(S.motor):''; $('siluet').textContent=l; $('siluet').hidden=!l; } if(tg)$('petunjuk').textContent='Geser untuk memutar'; $('petunjuk').hidden=!tg&&(S.grafis==='2d'||gagal3D); if(tg)return; const [c,w,h]=kanvas($('garasi')); bengkel(c,w,h,rupaKu()); }
 let gagal3D=false;
 const TAB={balap:'Balap',musim:'Musim',mesin:'Mesin',setel:'Setelan',rupa:'Tampilan',motor:'Motor'};
@@ -201,8 +201,9 @@ musim(){ const m=S.musim,b=bosMusim(m.n,m.babak),K=KELAS[b.kelas],L=LINTASAN[b.t
     <div class="brs" style="padding:12px 0"><div><h3>${b.nama}</h3><p>${L.nama}, ${L.jarak} m · ${MOTOR[b.id].nama} · ${rb(b.p.cc)} cc${setara(b.id,b.p.cc)}</p><p>Total bos sekitar ${dt2(b.t+Math.max(.1,b.telat+D.r))} dtk. Potensi motormu ${dt2(est)} dtk, belum termasuk reaksi start.</p><p>Menang: <strong>${rb(b.hadiah*D.h)} koin</strong> · pendaftaran ${rb(by)}</p>${bisa?'':`<p><b style="color:#ffb3a8">Mesinmu ${rb(cc)} cc, lewat batas kelas ${K.nama}.</b> Ganti motor, atau kecilkan mesin di tab Mesin.</p>`}</div><button class="uta" data-a="musim" ${bisa?'':'disabled'}>Tantang</button></div></div>
     <h3>Target hari ini</h3><div class="kot">${H.isi.map(x=>{const [t,n,h]=TARGET[x.k],ok=x.n>=n;return `<div class="rw"><div><b>${t}</b><div class="maju"><i style="width:${x.n/n*100}%"></i></div></div><b class="${ok?'m':''}">${ok?'Selesai':rb(h)+' koin'}</b></div>`}).join('')}</div>
     <h3>Riwayat balapan</h3>${S.riwayat.length?`<div class="kot">${S.riwayat.map(x=>`<div class="rw"><b>${LINTASAN[x[1]].nama}</b><b class="angka">${x[5]?dt2(x[5])+' dtk':'tidak finis'}</b><small>${tgl(x[0])} · ${MOTOR[x[2]].nama} ${rb(x[3])} cc${x[4]?' · lawan '+esc(x[4]):' · sendiri'}</small><b class="${x[6]>0?'m':x[6]<0?'x':''}">${x[6]>0?'Menang':x[6]<0?(x[5]?'Kalah':x[7]===1?'Jatuh':'Mogok'):'Finis'}</b></div>`).join('')}</div>`:'<p>Belum ada. Setiap balapan yang selesai akan tercatat di sini, sampai 30 terakhir.</p>'}` },
-balap(){ const L=LINTASAN[S.trek],K=KELAS[S.kelas],kk=S.trek+'-'+S.kelas,m=S.menang[kk]||0,rk=S.rekor[S.trek],cc=ccKelas(S.motor,ccKu()),bisa=cc<=K.cc,est=perkiraan(tanpaNos(spekKu(L,null,L.jarak)),L.jarak).t,D=SULIT[S.sulit];
-    return `<div class="trk">${Object.entries(LINTASAN).map(([k,l])=>`<button data-a="trek" data-v="${k}" aria-pressed="${k===S.trek}"><img src="gambar/trek-${k}.jpg" alt="" width="360" height="150"><span>${l.nama}<small>${l.jarak} m · menang ${Object.keys(KELAS).reduce((a,q)=>a+(S.menang[k+'-'+q]||0),0)}/25</small></span></button>`).join('')}</div>
+balap(){ const bisa3=pakai3D(), L=LINTASAN[S.trek],K=KELAS[S.kelas],kk=S.trek+'-'+S.kelas,m=S.menang[kk]||0,rk=S.rekor[S.trek],cc=ccKelas(S.motor,ccKu()),bisa=cc<=K.cc,est=perkiraan(tanpaNos(spekKu(L,null,L.jarak)),L.jarak).t,D=SULIT[S.sulit];
+    return `<div class="brs"><div><h3>Jalan-jalan</h3><p>${bisa3?`Naik motormu dari rumah bengkel ke garis start ${L.nama}, malam hari.`:'Butuh grafis 3D. Pilih di Atur, atau tunggu grafiknya selesai dimuat.'}</p></div><button class="kun" data-a="eksplor" ${bisa3?'':'disabled'}>Eksplor</button></div>
+    <div class="trk">${Object.entries(LINTASAN).map(([k,l])=>`<button data-a="trek" data-v="${k}" aria-pressed="${k===S.trek}"><img src="gambar/trek-${k}.jpg" alt="" width="360" height="150"><span>${l.nama}<small>${l.jarak} m · menang ${Object.keys(KELAS).reduce((a,q)=>a+(S.menang[k+'-'+q]||0),0)}/25</small></span></button>`).join('')}</div>
     <p>${L.ket} Potensi motormu <b>${dt2(est)} detik</b> di sini.${rk?` Rekormu ${dt2(rk)} detik.`:''}${S.rekorLama[S.trek]?` Rekor versi lama ${dt2(S.rekorLama[S.trek])} detik.`:''}</p>
     <fieldset><legend>Kelas</legend><div class="pil">${Object.entries(KELAS).map(([k,q])=>pil('kelas',k,q.nama,k===S.kelas)).join('')}</div></fieldset>
     <p>${bisa?`Mesinmu ${rb(ccKu())} cc${MOTOR[S.motor].dua?`, dihitung ${rb(cc)} cc karena 2-tak`:''}. Boleh ikut kelas ini.`:`<b style="color:#ffb3a8">Mesinmu ${MOTOR[S.motor].dua?'dihitung ':''}${rb(cc)} cc, lewat batas kelas ${K.nama}.</b> Pilih kelas lebih besar atau kecilkan mesin di tab Mesin.`} ${S.kelas==='bebas'?'Tanpa batas cc, dan nitro boleh dipakai.':'Nitro tidak boleh dipakai.'}</p>
@@ -270,6 +271,9 @@ const KAMERA={kejar:'samping',samping:'stang',stang:'kejar'};
 let taruh=0; const untung=n=>Math.round(n*.9*SULIT[S.sulit].h/100)*100;
 const bersihU=u=>{const {panas,kampas,aus,rusak,tali,busi,bengkok,milik,balapMilik,...v}=u;return JSON.parse(JSON.stringify({...v,beli:{b:[],s:[]}}))};
 const AKSI={
+  eksplor(){bukaDunia()},
+  modeD(v){ if(v==='drag'){if(!$('dunia').hidden)keDrag()}else if(R&&R.dunia)keEksplor()},
+  aksiD(){const p=pemicuD;if(p==='bengkel')AKSI.bengkel();else if(p==='start')keDrag()},
   taruh(v){taruh=+v;gambar()},
   musim(){const m=S.musim,b=bosMusim(m.n,m.babak);if(ccKelas(S.motor,ccKu())>KELAS[b.kelas].cc){AKSI.pulang();return}S.trek=b.trek;S.kelas=b.kelas;$('dlg').hidden=true;mulai(-4)},
   balap(k){const u=U();if(u.balap&&u.balap[k]){u.balapMilik={...u.balapMilik,...u.balap};u.balap={...u.balap};delete u.balap[k]}else{const h=punyaBalap(u,k)?0:hargaBalap(k,S.motor);if(S.koin<h)return;S.koin-=h;u.balap={...u.balap,[k]:1}}klik();gambar()},
@@ -309,7 +313,7 @@ const AKSI={
   banding(v){banding=banding===v?null:v;gambar()},
   simpanRacik(){if(S.racikan.length>=10)return;const n=$('namaRacik').value.trim().slice(0,20)||(MOTOR[S.motor].nama+' '+rb(ccKu())+' cc').slice(0,20);S.racikan.push({n,j:S.motor,u:bersihU(U())});banding=null;klik();gambar()},
   hapusRacik(i){S.racikan.splice(+i,1);banding=null;racikLawan=null;klik();gambar()},
-  keRacik(){$('dlg').hidden=true;$('balap').hidden=true;R=null;tab='racik';gambar(1)},
+  keRacik(){tutupDunia();$('dlg').hidden=true;$('balap').hidden=true;R=null;tab='racik';gambar(1)},
   bagian(v){bagian_=v;gambar()},
   velg(x){const [d,v]=x.split(':'),h=VELG[v][1];if(h&&!S.item[v]){if(S.koin<h)return;S.koin-=h;S.item[v]=1;klik()}U().rupa['velg'+d]=v;gambar()},
   barang(x){const [k,v]=x.split(':'),D=k==='shockB'?SHOCKB:GARPU,n=(k==='shockB'?'sb_':'gd_')+v,h=D[v][1];if(h&&!S.item[n]){if(S.koin<h)return;S.koin-=h;S.item[n]=1;klik()}U().rupa[k]=v;gambar()},
@@ -318,7 +322,7 @@ const AKSI={
   tutup(){$('dlg').hidden=true;gambar()}, suara(){S.suara=!S.suara;atur()}, tambah(){S.koin+=50000;klik();atur();kepala()},
   hapus(){dialog(`<h2>Hapus ${S.sandbox?'sandbox':'karier'}?</h2><p>Koin, motor, dan rekor mode ${S.sandbox?'sandbox':'karier'} akan hilang, termasuk yang tersimpan di akunmu. Mode satunya tidak ikut terhapus.</p><div class="pil"><button data-a="hapusYa" class="uta">Ya, hapus</button><button data-a="menu">Batal</button></div>`)}, hapusYa(){S={...baruSimpan(),sandbox:S.sandbox,koin:S.sandbox?200000:3000,lain:S.lain};tab='balap';AKSI.tutup()}, menu(){atur()},
   servisUlang(){const b=biayaServis(),u=U();S.koin-=Math.min(S.koin,b);u.kampas=1;u.aus=1;u.tali=1;u.busi=1;u.bengkok=0;u.rusak=false;if(R.no===-2)AKSI.turnamen();else AKSI.ulang()},
-  ulang(){if(R.no===-4){AKSI.musim();return}$('dlg').hidden=true;mulai(R.no)}, keMusim(){$('dlg').hidden=true;$('balap').hidden=true;R=null;tab='musim';gambar(1)}, bengkel(){$('dlg').hidden=true;$('balap').hidden=true;R=null;tab='mesin';gambar(1)}, pulang(){$('dlg').hidden=true;$('balap').hidden=true;R=null;tab='balap';gambar()}
+  ulang(){if(R.no===-4){AKSI.musim();return}$('dlg').hidden=true;mulai(R.no)}, keMusim(){tutupDunia();$('dlg').hidden=true;$('balap').hidden=true;R=null;tab='musim';gambar(1)}, bengkel(){tutupDunia();$('dlg').hidden=true;$('balap').hidden=true;R=null;tab='mesin';gambar(1)}, pulang(){tutupDunia();$('dlg').hidden=true;$('balap').hidden=true;R=null;tab='balap';gambar()}
 };
 const UBAH_MESIN=['beli','ukuran','balap','unit','crOto','pasangSaran'];
 const laku=b=>{if(b&&!b.disabled){const a=b.dataset.a,j=S.motor,q=UBAH_MESIN.includes(a)?spekKu():null,cat=dynoLalu[j];if(q)dynoLalu[j]=q;AKSI[a](b.dataset.v);if(q&&S.motor===j&&Math.abs(spekKu().hp-q.hp)<.01&&spekKu().red===q.red){dynoLalu[j]=cat;gambar()}simpan()}};
@@ -396,7 +400,7 @@ function mulai(no){
   if(bos){R.biaya=Math.min(S.koin,biayaMusim(S.musim.n));S.koin-=R.biaya} if(no===-3){if(taruh>S.koin)taruh=0;R.taruh=taruh;S.koin-=taruh} if(bos||R.taruh)simpan();
   R.risiko=S.risiko; if(S.risiko!=='mati'){const u=U(); if(S.risiko==='nyata'&&Math.random()<peluangPutus(u.tali??1))R.putusDi=L.jarak*(.08+Math.random()*.75);
     if(S.risiko==='nyata'&&R.d&&R.d.p&&R.d.id&&(no>=0||no===-3||no===-2)&&!R.taruh&&Math.random()<.05)R.d.gagal={x:L.jarak*(.25+Math.random()*.6),jenis:Math.random()<.45?'jatuh':'mogok'}}
-  R.tiga=pakai3D()&&Tiga.siapkan(S.trek,L.jarak,rupaKu(),R.d?R.d.g:null,!!(R.d&&R.d.hantu)); if(R.tiga)Tiga.kamera=S.kamera; $('trek').style.visibility=R.tiga?'hidden':'visible'; $('kam').hidden=!R.tiga;
+  R.tiga=pakai3D()&&Tiga.siapkan(S.trek,L.jarak,rupaKu(),R.d?R.d.g:null,!!(R.d&&R.d.hantu),diDunia); R.dunia=diDunia&&R.tiga; $('tgB').hidden=!R.dunia; $('dunia').hidden=true; if(R.tiga)Tiga.kamera=S.kamera; $('trek').style.visibility=R.tiga?'hidden':'visible'; $('kam').hidden=!R.tiga;
   $('bn').disabled=!p.nos; $('bo').disabled=!!p.cvt; $('kendali').classList.toggle('matic',!!p.cvt); $('bk').firstChild.data=p.cvt?'Rem':'Kopling';
   $('balap').hidden=false; pesan((R.d&&R.d.id?`${R.d.nama}${no===-5?'':', '+MOTOR[R.d.id].nama}. `:'')+(p.cvt?'Tahan Rem dan Gas':'Tahan Kopling dan Gas')); lampu(0); pasangSuara(); Miring.kalibrasi(); $('pl').hidden=!R.d; lalu=0; if(!jalan){jalan=true;requestAnimationFrame(putar)}
 }
@@ -460,7 +464,9 @@ function telemetri(r,s,x0,dt){ const q=r.titik; s.letup=Math.max(0,(s.letup||0)-
   if(K>1.6&&!s.jebol&&Math.random()<(K-1.6)*.05*dt){s.jebol=true;U().rusak=true;letup(4);kilas('Piston bolong!')} if(s.jebol)s.v=Math.max(0,s.v-5*dt); if(s.jebol&&s.v<1.5&&!r.gagal){r.fase='selesai';r.mogok=true;akhir()} }
 function panelTele(r){ const q=r.titik,b=(n,v)=>v?`<dt>${n}</dt><dd>${v}</dd>`:'',tr=q.jebak?20/(r.et-q.jebak)*3.6:0,L=r.log,W=300,H=110,tm=L.length?L[L.length-1][0]:1,vm=Math.max(...L.map(a=>a[1]),1)*1.08,jl=(i,m)=>L.map((a,n)=>(n?'L':'M')+(a[0]/tm*W).toFixed(1)+' '+(H-a[i]/m*H).toFixed(1)).join('');
   return `<details><summary>Telemetri</summary><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Grafik kecepatan dan putaran mesin"><path d="${jl(2,r.p.red*1.08)}" fill="none" stroke="#17181a" stroke-width="1.6" vector-effect="non-scaling-stroke"/><path d="${jl(1,vm)}" fill="none" stroke="#d81e2c" stroke-width="3" vector-effect="non-scaling-stroke"/></svg><p>Merah: kecepatan. Hitam: putaran mesin.</p><dl class="angka">${b('60 kaki (18,3 m)',q.ft60&&dt2(q.ft60)+' dtk')}${b('0–60 km/jam',q.k60&&dt2(q.k60)+' dtk')}<dt>0–100 km/jam</dt><dd>${q.k100?dt2(q.k100)+' dtk':'belum tercapai'}</dd>${b('Trap speed (20 m akhir)',tr&&rb(tr)+' km/jam')}${b('Akselerasi puncak',q.g&&dt2(q.g/9.81)+' g')}<dt>Ban selip</dt><dd>${dt2(q.selip||0)} dtk</dd>${r.p.cvt?b('Rata-rata rpm setelah 60 kaki',(()=>{const a=L.filter(x=>x[0]>(q.ft60||0));return a.length&&rb(a.reduce((m,x)=>m+x[2],0)/a.length)})())+b('Rpm tenaga puncak',rb(r.p.rpmHp)):r.oper.map(o=>`<dt>Oper ke ${o.ke}</dt><dd>${rb(o.dari)} → ${rb(o.jadi)} (−${rb(Math.max(0,o.dari-o.jadi))})</dd>`).join('')}<dt>Suhu mesin sekarang</dt><dd>${rb(suhuKini(U()))} °C</dd><dt>Sisa kampas</dt><dd>${rb((U().kampas??1)*100)}%</dd></dl></details>` }
-function akhir(){
+// balapan yang dimulai dari mode Eksplor: tawarkan jalan-jalan lagi di semua jenis hasil
+function akhir(){ const dr=R&&R.dunia; akhirInti(); if(dr&&!$('dlg').hidden){const p=$('kotak').querySelector('.pil:last-of-type')||$('kotak').querySelector('.pil');if(p)p.insertAdjacentHTML('beforeend','<button data-a="modeD" data-v="eksplor">Lanjut eksplor</button>')} }
+function akhirInti(){
   const r=R,k=S.trek,d=r.d; T.gas=T.kop=T.nos=false; document.querySelectorAll('#kendali .on').forEach(b=>b.classList.remove('on')); mesinBunyi(1500,0,false); let h=0,baruR=false;
   { const u=U(),s=r.s,air=MOTOR[S.motor].air?.6:1; if(!r.curi){u.panas={t:Math.min(155,suhuKini(u)+s.kerja*.055*air+s.ngelitik*5),at:Date.now()};u.kampas=Math.max(0,(u.kampas??1)-Math.min(.12,s.gesek*AUS)-Math.min(.12,r.panasK*.008));u.aus=Math.max(0,(u.aus??1)-.015-Math.min(.06,(r.titik.selip||0)*.04)); if(r.risiko!=='mati'){const beban=Math.min(1.6,r.p.T/(MOTOR[S.motor].T*2.4)),j=Math.min(1,s.x/r.L.jarak)*(.6+r.L.jarak/800); u.tali=r.putus?0:Math.max(0,(u.tali??1)-(.012+.028*beban)*j*(r.p.cvt&&r.p.T>r.p.tahanBelt?1.5:1)); u.busi=Math.max(0,(u.busi??1)-.012*j-Math.min(.15,s.ngelitik*.03)); if(r.gagal==='jatuh')u.bengkok=Math.min(1,(u.bengkok||0)+.12+Math.min(.5,(s.vJatuh||0)/70)) }}simpan() }
   if(r.gagal){ const jt=r.gagal==='jatuh',b=biayaServis(),nama=r.d&&r.d.id?r.d.nama:''; S.riwayat=[[Date.now(),k,S.motor,Math.round(r.p.cc),nama,0,-1,jt?1:2],...S.riwayat].slice(0,30);simpan();
@@ -516,7 +522,33 @@ function putar(t){
   $('wkt').textContent=dt2(R.et);const pc=v=>Math.min(100,v/R.L.jarak*100)+'%';$('pm').style.left=pc(R.s.x);if(d)$('pl').style.left=pc(d.x);$('lampu').hidden=R.fase==='lari'&&R.s.x>6||R.fase==='lewat';
   mesinBunyi(R.s.rpm,R.gas,R.fase!=='selesai',dt);
 }
-const tekan=(id,k)=>{const b=$(id),on=v=>e=>{e.preventDefault();if(b.disabled)return;if(v&&e.pointerId!==undefined)try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.toggle('on',v);T[k]=v};b.addEventListener('pointerdown',on(true));for(const x of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(x,on(false))};
+// ---------- mode Eksplor ----------
+let diDunia=false, sD=null, pD=null, pemicuD=null, jalanD=false, laluD=0, zonaLalu='';
+const TD={gas:false,rem:false,kiri:false,kanan:false}, TB=T, lepasTD=()=>{for(const k in TD)TD[k]=false;document.querySelectorAll('#kendaliD .on').forEach(b=>b.classList.remove('on'))};
+function bukaDunia(dari){ if(!pakai3D())return; siapSuara(); const L=LINTASAN[S.trek]; lepasTD(); sD=Dunia.baru(dari); pD=spekKu(L,null,L.jarak); diDunia=true; pemicuD=null; $('aksiD').hidden=true; zonaLalu='';
+  if(!Tiga.siapkan(S.trek,L.jarak,rupaKu(),null,false,true)){diDunia=false;return}
+  R=null; $('dlg').hidden=true; $('balap').hidden=true; $('dunia').hidden=false; $('tirai').classList.remove('on'); laluD=0; if(!jalanD){jalanD=true;requestAnimationFrame(putarD)} }
+function tutupDunia(){ diDunia=false; if(!$('dunia').hidden){$('dunia').hidden=true;lepasSuara()} }
+// layar ditutup sebentar supaya perpindahan ke garis start tidak terasa meloncat
+function keDrag(){ if($('tirai').classList.contains('on'))return; lepasTD(); $('tirai').classList.add('on'); setTimeout(()=>{$('tirai').classList.remove('on'); if(!diDunia||$('dunia').hidden)return; lepasSuara(); diDunia=true; mulai(-1)},220) }
+// dari tengah lari: lanjut di tempat yang sama. Sesudah hasil keluar: motor menghadap balik ke arah start
+function keEksplor(){ const s=R&&R.s, x=s?s.x:0, usai=!$('dlg').hidden&&x>20; bukaDunia({x:Math.min(x,LINTASAN[S.trek].jarak+90),z:usai?-1.3:1.3,h:usai?Math.PI:0,v:s&&$('dlg').hidden?Math.min(6,s.v):0}) }
+function putarD(t){
+  if($('dunia').hidden){jalanD=false;return} requestAnimationFrame(putarD);
+  const dt=laluD?Math.min(.05,(t-laluD)/1000):0, L=LINTASAN[S.trek], diam=!$('dlg').hidden; laluD=t; const c=diam?{gas:false,rem:false,setir:0}:{gas:TD.gas,rem:TD.rem,setir:(TD.kanan?1:0)-(TD.kiri?1:0)};
+  for(let i=0,n=Math.ceil(dt*120);i<n;i++)Dunia.langkah(sD,c,dt/n,L.jarak+110); if(dt)Dunia.putaran(sD,pD,dt);
+  const p=Dunia.pemicu(sD); if(p!==pemicuD){pemicuD=p;$('aksiD').hidden=!p;if(p)$('aksiD').textContent=p==='bengkel'?'Masuk bengkel':'Mulai drag'}
+  const z=Dunia.zona(sD); if(z!==zonaLalu){zonaLalu=z;$('zonaD').textContent=z==='trek'?L.nama:Dunia.NAMA[z]} const v=Math.round(Math.abs(sD.v)*3.6)+' km/jam'; if($('lajuD').textContent!==v)$('lajuD').textContent=v;
+  Tiga.dunia($('layarD'),{s:sD,dt,t:t/1000,aktif:p,cvt:!!pD.cvt,red:pD.red,tenang:hening});
+  if(dt>0){lambat=lambat*.97+dt*.03;if(++hit>70&&lambat>.024){hit=0;lambat=.016;Tiga.turunkan()}}
+  if(A&&S.suara){ if(!A.saya){const u=U(),k=(u.lv.knalpot||0)>1;try{A.saya=suaraMesin(A.x,!!MOTOR[S.motor].dua,{red:pD.red,leher:k&&u.leher==='step',silenser:k&&u.silenser==='lepas'},.8)}catch(e){}} if(A.saya)A.saya.set(sD.rpm,sD.gas,.75) }
+}
+const tekan=(id,k,T=TB)=>{const b=$(id),on=v=>e=>{e.preventDefault();if(b.disabled)return;if(v&&e.pointerId!==undefined)try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.toggle('on',v);T[k]=v};b.addEventListener('pointerdown',on(true));for(const x of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(x,on(false))};
+tekan('dg','gas',TD);tekan('dr','rem',TD);tekan('dk','kiri',TD);tekan('dn','kanan',TD);
+$('dunia').addEventListener('contextmenu',e=>e.preventDefault());$('dunia').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+const TOMBOLD={ArrowUp:'gas',KeyW:'gas',ArrowDown:'rem',KeyS:'rem',ArrowLeft:'kiri',KeyA:'kiri',ArrowRight:'kanan',KeyD:'kanan'};
+addEventListener('keydown',e=>{if($('dunia').hidden||!$('dlg').hidden)return;const k=TOMBOLD[e.code];if(k){e.preventDefault();TD[k]=true}else if(!e.repeat&&(e.code==='Enter'||e.code==='KeyF')&&pemicuD){e.preventDefault();AKSI.aksiD()}else if(e.code==='Escape')AKSI.pulang()});
+addEventListener('keyup',e=>{const k=TOMBOLD[e.code];if(k)TD[k]=false});addEventListener('blur',lepasTD);document.addEventListener('visibilitychange',()=>{laluD=0;if(document.hidden){lepasTD();if(!$('dunia').hidden)lepasSuara()}});
 tekan('bg','gas');tekan('bk','kop');tekan('bn','nos');$('bo').addEventListener('pointerdown',e=>{e.preventDefault();if(!$('bo').disabled)oper()});
 $('balap').addEventListener('contextmenu',e=>e.preventDefault());$('balap').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 const TOMBOL={ArrowUp:'gas',KeyW:'gas',Space:'kop',KeyN:'nos'};
@@ -530,7 +562,7 @@ let mulai3D=false;
 function muat3D(){ if(mulai3D)return;mulai3D=true; const gagal=()=>{gagal3D=true;$('petunjuk').hidden=true;lukis()}, e=document.createElement('script');
   e.src=window.Wadah?'lib/three.min.js':'https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js'; e.onerror=gagal; e.onload=()=>{try{Tiga.mulai();Tiga.mutu=S.grafis==='hemat'?'hemat':'tinggi';Tiga.kamera=S.kamera;gambar()}catch(_){gagal()}}; document.head.append(e) }
 Model3D.kabar=()=>{Tiga.modelSiap();if(!R)lukis()};
-Tiga.putus=()=>{gagal3D=true;if(R)R.tiga=false;lukis()};
+Tiga.putus=()=>{gagal3D=true;if(!$('dunia').hidden)AKSI.pulang();if(R)R.tiga=false;lukis()};
 { let px=null,py=0,ar=0; const el=$('ruang'); el.addEventListener('pointerdown',e=>{px=e.clientX;py=e.clientY;try{el.setPointerCapture(e.pointerId)}catch(_){}}); el.addEventListener('pointermove',e=>{if(px===null||!pakai3D())return;const dx=e.clientX-px,dy=e.pointerType==='mouse'?e.clientY-py:0;px=e.clientX;py=e.clientY;cancelAnimationFrame(ar);ar=requestAnimationFrame(()=>Tiga.putar(dx,dy))}); for(const x of['pointerup','pointercancel'])el.addEventListener(x,()=>px=null) }
 const pantau=new ResizeObserver(()=>lukis());pantau.observe($('pentas'));
 const h=window.claude?.hot; h?.snapshot?.(()=>S);

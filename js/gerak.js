@@ -18,7 +18,7 @@ const Gerak = (() => {
     a.updateMatrixWorld(true); const asB = u.badan.worldToLocal(as.getWorldPosition(new THREE.Vector3())), asD = u.badan.worldToLocal(u.depan.getWorldPosition(new THREE.Vector3()));
     const ikut = []; for (const n of cvt ? ['swingarmOrCvtCase','exhaust','mesin'] : ['swingarmOrCvtCase']) if (R[n]) { const D = R[n].position.x - asB.x; ikut.push({o:R[n], y:R[n].position.y, r:R[n].rotation.z, D}); }
     const tarik = (n,b) => R[n] && R[n].position.y-b.y > .12 ? {o:R[n], h:R[n].position.y-b.y} : null;
-    u.gr = {engsel, r0:engsel.rotation.z, y0:u.badan.position.y, LP:u.wb, ikut, shock:tarik('rearShock',asB), garpu:tarik('frontFork',asD), zb:0, vb:0, zd:0, vd:0, v:0, a:0, t:Math.random()*9, x:0, ndk:.0, kaki:1, lipat:0, maju:0, gas:0, kop:0, rayakan:0, goyang:0, miring:0, lantai:u.badan.worldToLocal(new THREE.Vector3(0,0,0)).y};
+    u.gr = {engsel, r0:engsel.rotation.z, y0:u.badan.position.y, LP:u.wb, ikut, shock:tarik('rearShock',asB), garpu:tarik('frontFork',asD), zb:0, vb:0, zd:0, vd:0, v:0, a:0, t:Math.random()*9, x:0, ndk:.0, kaki:1, lipat:0, maju:0, gas:0, kop:0, rayakan:0, goyang:0, miring:0, lantai:u.badan.worldToLocal(a.localToWorld(new THREE.Vector3(0,0,0))).y};
     return u.gr;
   }
 

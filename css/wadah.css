@@ -11,6 +11,8 @@ header{padding:calc(8px + var(--at)) calc(16px + var(--kn)) 8px calc(16px + var(
 nav{padding-right:var(--kn)}
 nav button{padding-left:4px;padding-right:4px}
 #hudMiring{right:calc(12px + var(--kn))}
+#atasD{left:calc(12px + var(--ka));right:calc(12px + var(--kn));top:calc(10px + var(--at))}
+#kendaliD{padding-left:calc(10px + var(--ka));padding-right:calc(10px + var(--kn));padding-bottom:calc(12px + var(--bw))}
 #kendali{padding-left:calc(10px + var(--ka));padding-right:calc(10px + var(--kn));padding-bottom:calc(12px + var(--bw))}
 .dlg{padding:calc(16px + var(--at)) calc(16px + var(--kn)) calc(16px + var(--bw)) calc(16px + var(--ka))}
 @media(max-width:679.98px){#info{padding-right:calc(16px + var(--kn))}#isi{padding-left:calc(16px + var(--ka))}}

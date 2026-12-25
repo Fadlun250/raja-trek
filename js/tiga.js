@@ -75,13 +75,17 @@ const Tiga = (() => {
     buat(bagian,lod.jauh?'dekat':'semua'); if (lod.jauh) buat(lod.jauh,'jauh');
   }
   const cariX=(xs,x)=>{ let a=0,b=xs.length; while(a<b){ const m=(a+b)>>1; if (xs[m]<x) a=m+1; else b=m; } return a; };
+  function saringDua(s, x) { const U=s.userData; if (U.xs!==undefined&&Math.abs(x-U.xs)<6) return; U.xs=x;
+    for (const o of U.potong||[]) { const j=Math.min(o.batas,190), i=v=>cariX(o.xs,v), L=o.mode==='dekat'?[[i(x-o.dekat),i(x+o.dekat)]]:o.mode==='jauh'?[[i(x-j),i(x-o.dekat)],[i(x+o.dekat),i(x+j)]]:[[i(x-j),i(x+j)]], I=o.I; let n=0; o.a=o.b=-1;
+      for (const [a,b] of L) if (b>a) { I.instanceMatrix.array.set(o.mat4.subarray(a*16,b*16),n*16); if (o.w) I.instanceColor.array.set(o.w.subarray(a*3,b*3),n*3); n+=b-a; } I.count=n; I.visible=n>0; if (n) { I.instanceMatrix.needsUpdate=true; if (o.w) I.instanceColor.needsUpdate=true; } } }
   function saring(s, x) { const U=s.userData; if (U.xs!==undefined&&Math.abs(x-U.xs)<6) return; U.xs=x;
     for (const o of U.potong||[]) { const a=cariX(o.xs,o.mode==='jauh'?x+o.dekat:x-26), b=Math.max(a,cariX(o.xs,o.mode==='dekat'?x+o.dekat:x+o.batas)); if (a===o.a&&b===o.b) continue; o.a=a; o.b=b; const I=o.I, n=b-a; I.count=n; I.visible=n>0; if (!n) continue;
       I.instanceMatrix.array.set(o.mat4.subarray(a*16,b*16)); I.instanceMatrix.needsUpdate=true; if (o.w) { I.instanceColor.array.set(o.w.subarray(a*3,b*3)); I.instanceColor.needsUpdate=true; } } }
   const kotak=(a,b,c,x=0,y=0,z=0)=>new THREE.BoxGeometry(a,b,c).translate(x,y,z), tab=(r1,r2,h,n,x=0,y=0,z=0)=>new THREE.CylinderGeometry(r1,r2,h,n).translate(x,y,z), G=(...L)=>Motor3D.gabung(L);
   function acakTempat(n, dari, sampai, f) { return Array.from({length:n},(_,i)=>f(i,dari+(i+acak(i*3.1+n)*.7)/n*(sampai-dari))); }
-  function buatTrek(trek, jarak) {
-    const s=new THREE.Scene(), A=SUAS[trek], ujung=jarak+260, dari=-45, pj=ujung-dari, tg=(ujung+dari)/2; s.fog=new THREE.Fog(A.kabut,...A.f);
+  // dunia: tambahkan jalan penghubung dan rumah bengkel di belakang garis start, dengan suasana malam
+  function buatTrek(trek, jarak, dunia) {
+    const s=new THREE.Scene(), A=dunia?Dunia.malamkan(SUAS[trek]):SUAS[trek], ujung=jarak+260, dari=-45, pj=ujung-dari, tg=(ujung+dari)/2; s.fog=new THREE.Fog(A.kabut,...A.f);
     // langit
     const kub=new THREE.Mesh(new THREE.SphereGeometry(700,40,24),new THREE.MeshBasicMaterial({side:THREE.BackSide,fog:false,depthWrite:false,map:kv(A.malam?4096:1024,A.malam?2048:1024,(x,w,h)=>{const q=x.createLinearGradient(0,0,0,h*.56);[0,.55,.88,1].forEach((p,i)=>q.addColorStop(p,A.langit[i]));x.fillStyle=q;x.fillRect(0,0,w,h);
       if(A.malam)for(let i=0;i<1500;i++){x.fillStyle=`rgba(255,255,255,${.25+acak(i)*.75})`;const z=acak(i+.5)>.95?3:1.6;x.fillRect(acak(i+.1)*w,acak(i+.2)*h*.46,z*.8,z)}
@@ -127,6 +131,7 @@ const Tiga = (() => {
       const tk=['#ff5a78','#38d6c8','#ffd21f','#7f8cff']; ulang(s,[[kotak(5,.8,.16,0,3.5,0),new THREE.MeshBasicMaterial({color:'#ffffff'}),0],[kotak(5.4,3,.4,0,1.5,-.2),S('#22243f',.4,{emissive:'#ffcf8a',emissiveIntensity:.25})]],sisi(Math.round(pj/15),10.4,10.4,(i,k)=>({a:k>0?Math.PI:0,s:1,w:[tk[Math.floor(acak(i*2.7+k)*4)]]})),false); lampuJalan(24,6.4); ulang(s,pohon('#2c5a3c'),sisi(Math.round(pj/20),8.2,8.6,()=>({s:.8})),false,pohonL('#2c5a3c')); }
     // hujan
     let hj=null; if (A.hujan) { const N=mutu==='tinggi'?1500:700, p=new Float32Array(N*6); for (let i=0;i<N;i++) { const x=(acak(i)-.35)*26,y=acak(i+.3)*9,z=(acak(i+.6)-.5)*16; p.set([x,y,z,x-.03,y+.34,z],i*6); } const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(p,3)); hj=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:'#dbe9ee',transparent:true,opacity:.42})); hj.frustumCulled=false; s.add(hj); }
+    if (dunia) Dunia.bangun(s,{S,kv,kotak,tab,G,ulang,pohon,pohonL,tinggi:mutu==='tinggi'});
     Object.assign(s.userData,{kub,mt,hj,arah:new THREE.Vector3(...A.arah)}); return s;
   }
   const pohon=(c,d=1)=>{const L=[];for(let i=0;i<6;i++){const g=new THREE.IcosahedronGeometry(1.05-i*.07,d);g.translate(Math.cos(i*2.4)*.75,3+acak(i)*1.1,Math.sin(i*2.4)*.75);L.push(g)}return [[tab(.12,.2,2.6,d?8:4,0,1.3,0),S('#5d4330',.95)],[G(...L),S(c,.95,{flatShading:true})]]};
@@ -146,14 +151,14 @@ const Tiga = (() => {
     const L=u.lempar; if (L) { L.vx=Math.max(0,L.vx-(L.p.y<=L.y0+.14?7.5:1)*dt); L.vz*=1-dt*1.5; L.vy-=9.8*dt; L.p.x+=L.vx*dt; L.p.y=Math.max(L.y0+.1,L.p.y+L.vy*dt); L.p.z=Math.max(-4.1,Math.min(4.1,L.p.z+L.vz*dt)); if (L.p.y<=L.y0+.1) L.vy=Math.abs(L.vy)>1.2?-L.vy*.28:0; L.q=Math.min(1,L.q+dt*2.6); r.position.copy(L.p); r.rotation.order='YXZ'; L.g=(L.g||0)+L.vx*dt*.55; r.rotation.set(L.r.x+sisi*1.42*L.q,sisi*Math.min(1.2,L.g*.35),L.r.z); }
     if (s.v>1.5) for (let i=0;i<2;i++) { const p=asap[tampilAsap++%asap.length]; p.userData={u:0,l:1,vx:s.v*.35,vy:.4+Math.random()*.7}; p.position.set(a.position.x+Math.random()*1.1,.12,a.position.z+(Math.random()-.5)*.6); } }
   function bersihS() { if (!sr) return; pulangkan(A1); pulangkan(A2); for (const a of [A1,A2]) if (a) { sr.remove(a); Motor3D.lepaskan(a); } A1=A2=null; }
-  function siapkan(trek, jarak, g1, g2, hantu) {
-    if (!siap) return false; const k=trek+jarak+mutu;
-    if (k!==kunciS) { bersihS(); if (sr) sr.traverse(o=>{ if (o.isMesh||o.isLineSegments) { o.geometry.dispose(); [].concat(o.material).forEach(m=>{ for (const q of ['map','emissiveMap','roughnessMap']) if (m[q]&&m[q]!==Motor3D.glow()) m[q].dispose(); m.dispose(); }); } }); sr=buatTrek(trek,jarak); kunciS=k; asap=[];
+  function siapkan(trek, jarak, g1, g2, hantu, dunia) {
+    if (!siap) return false; const k=trek+jarak+mutu+(dunia?'-dunia':'');
+    if (k!==kunciS) { bersihS(); if (sr) sr.traverse(o=>{ if (o.isMesh||o.isLineSegments) { o.geometry.dispose(); [].concat(o.material).forEach(m=>{ for (const q of ['map','emissiveMap','roughnessMap']) if (m[q]&&m[q]!==Motor3D.glow()) m[q].dispose(); m.dispose(); }); } }); sr=buatTrek(trek,jarak,dunia); kunciS=k; asap=[];
       const m=Motor3D.glow(); for (let i=0;i<34;i++) { const p=new THREE.Sprite(new THREE.SpriteMaterial({map:m,color:'#d8d8dc',transparent:true,opacity:0,depthWrite:false})); p.userData.u=9; sr.add(p); asap.push(p); }
       lampuS=new THREE.SpotLight('#fff0cc',0,42,.36,.7,1.1); sr.add(lampuS,lampuS.target); }
     else bersihS();
-    pesertaS=[g1,g2,hantu]; pasangMotor();
-    lampuS.intensity=SUAS[trek].malam?6:SUAS[trek].hujan?2.5:0; pos=null; return true;
+    sr.userData.xs=undefined; if (sr.userData.ring) sr.userData.ring.forEach(r=>r.visible=false); kd=null; pesertaS=[g1,g2,hantu]; pasangMotor();
+    lampuS.intensity=SUAS[trek].malam||dunia?6:SUAS[trek].hujan?2.5:0; pos=null; return true;
   }
   let pesertaS=null, modelBaru=false; // modelBaru: ada .glb yang selesai dimuat sesudah motor terpasang
   function pasangMotor() { const [g1,g2,hantu]=pesertaS; pulangkan(A1); pulangkan(A2); for (const a of [A1,A2]) if (a) { sr.remove(a); Motor3D.lepaskan(a); } A1=A2=null; modelBaru=false; A1=Motor3D.buat(g1,{orang:true}); A1.position.z=1.3; sr.add(A1); if (g2) { { /* lawan selalu lebih jauh dari kamera: geometri sedikit lebih ringan */ const dt0=Motor3D.detail; Motor3D.detail=Math.min(dt0,.7); A2=Motor3D.buat(g2,{orang:true,hantu}); Motor3D.detail=dt0; } A2.position.z=-1.3; sr.add(A2); } }
@@ -170,7 +175,7 @@ const Tiga = (() => {
     for (const [a,o] of [[A1,s],[A2,d.dia&&d.dia.s]]) if (a&&o) { const l=o.spin>.05?1:0, k=DUATAK.includes((a===A1?d.saya.g:d.dia.g).jenis)&&(o.v>0||o.rpm>3000)?.22:0; if (Math.random()<(l?.95:k)) { const p=asap[tampilAsap++%asap.length]; p.userData={u:0,l,vx:l?o.v*.15-1.5:o.v*.1-1.2,vy:.5+Math.random()*.6}; p.position.set(a.position.x-(l?.25:.5)-Math.random()*.2,l?.14:.38,a.position.z+(Math.random()-.5)*.3); } }
     for (const p of asap) { const q=p.userData; q.u+=dt; const m=q.l?1.1:.55; if (q.u>m) { p.material.opacity=0; continue; } p.position.x+=(q.vx||0)*dt; p.position.y+=(q.vy||0)*dt; const z=(q.l?.5:.25)+q.u*(q.l?1.9:.9); p.scale.set(z,z,1); p.material.opacity=(q.l?.5:.22)*(1-q.u/m); }
     saring(sr,x); U.kub.position.x=x; U.mt.position.set(x+.6,0,0).add(U.arah); U.mt.target.position.set(x+.6,0,0);
-    if (U.hj) { U.hj.position.x=x+4; const p=U.hj.geometry.attributes.position, a=p.array, lj=(s.v+2)*dt; for (let i=0;i<a.length;i+=6) { let y=a[i+1]-11*dt, X=a[i]-lj; if (y<0) y+=9; if (X<-9) X+=26; a[i]=X;a[i+1]=y;a[i+3]=X+.02+s.v*.012;a[i+4]=y+.34; } p.needsUpdate=true; }
+    if (U.hj) { U.hj.position.set(x+4,0,0); const p=U.hj.geometry.attributes.position, a=p.array, lj=(s.v+2)*dt; for (let i=0;i<a.length;i+=6) { let y=a[i+1]-11*dt, X=a[i]-lj; if (y<0) y+=9; if (X<-9) X+=26; a[i]=X;a[i+1]=y;a[i+3]=X+.02+s.v*.012;a[i+4]=y+.34; } p.needsUpdate=true; }
     lampuS.position.set(x+1.3,.85,zs); lampuS.target.position.set(x+14,0,zs-.2+mk*1.2);
     // kamera
     const asp=W/H, tegak=asp<1, cp=Math.min(1,s.v/45), u=A1.userData; let P, T, fov;
@@ -185,6 +190,24 @@ const Tiga = (() => {
     cam.position.copy(pos); cam.lookAt(T); if (mk&&kameraM!=='samping') cam.rotateZ(-mk*.075); cam.aspect=asp; cam.near=kameraM==='stang'?.12:.1; cam.fov=fov; cam.updateProjectionMatrix();
     R.shadowMap.enabled=mutu==='tinggi'; R.toneMappingExposure=1.08; R.render(sr,cam); return true;
   }
-  const API={ mulai, bengkel:bengkelR, putar:putarB, thumb, siapkan, balap:balapR, get siap(){return siap}, get kamera(){return kameraM}, set kamera(v){kameraM=v;pos=null}, set mutu(v){ if (v!==mutu) { kunciB=''; kecil.clear(); } mutu=v; Motor3D.detail=v==='tinggi'?1:.6; dpr=batasDpr(); W=0 }, get mutu(){return mutu}, turunkan(){ if (dpr>1) { dpr=Math.max(1,dpr-.4); return true } return false }, lepasBalap(){ bersihS() }, modelSiap(){ kunciB=''; kecil.clear(); modelBaru=true; }, info(){return R.info.render} };
+  // ---------- mode Eksplor: motor bebas berbelok, kamera mengikuti santai dari belakang ----------
+  let kd=null; // {h: arah kamera, p: posisi, t: titik pandang}
+  const rumahAwal=s=>s.x<-94&&s.jarak===0;
+  function duniaR(el, d) {
+    if (!siap||!A1||!sr||!sr.userData.ring) return false; if (modelBaru) pasangMotor(); pasang(el); if (W<8) return false; const s=d.s, dt=Math.min(.05,d.dt||.016), U=sr.userData, u=A1.userData, cx=Math.cos(s.h), cz=Math.sin(s.h);
+    A1.rotation.order='YXZ'; u.poros.rotation.z=0; u.belakang.rotation.z=-s.jarak/u.r; u.depan.rotation.z=-s.jarak/u.rd; u.api.visible=false; u.orang.visible=true;
+    A1.position.set(s.x,0,s.z); A1.rotation.set(0,-s.h,0); Gerak.langkah(A1,s.jarak,{v:Math.abs(s.v),w:0,spin:0,rpm:s.rpm,jeda:0},{gas:s.gas,kop:false,fase:Math.abs(s.v)>.4?'lari':'siap',badan:0,bump:1.2,cvt:d.cvt,red:d.red,satuKaki:!d.cvt,tenang:d.tenang},dt);
+    A1.rotation.set(s.miring+Gerak.miring(A1),-s.h,0);
+    U.ring.forEach((r,i)=>{ r.visible=true; r.material.opacity=(d.aktif===(i?'start':'bengkel')?.95:.5)+(d.tenang?0:Math.sin(d.t*3)*.14); });
+    saringDua(sr,s.x); U.kub.position.set(s.x,0,s.z); U.mt.position.set(s.x,0,s.z).add(U.arah); U.mt.target.position.set(s.x,0,s.z);
+    if (U.hj) { U.hj.position.set(s.x,0,s.z); const p=U.hj.geometry.attributes.position, a=p.array; for (let i=0;i<a.length;i+=6) { let y=a[i+1]-11*dt; if (y<0) y+=9; a[i+1]=y; a[i+4]=y+.34; } p.needsUpdate=true; }
+    lampuS.position.set(s.x+cx*1.35,.9,s.z+cz*1.35); lampuS.target.position.set(s.x+cx*12,0,s.z+cz*12);
+    // kamera santai: arah dan jarak dikejar pelan, tidak pernah masuk ke dinding rumah
+    const asp=W/H, tegak=asp<1, cp=Math.min(1,Math.abs(s.v)/14), jr=(tegak?4.5:4.1)+cp*1.1; if (!kd) kd={h:s.h+(rumahAwal(s)&&!d.tenang?3.05:0),j:jr,tahan:rumahAwal(s)&&!d.tenang?.8:0}; /* pembuka: kamera berputar dari depan supaya rumahnya terlihat dulu */ kd.tahan=s.v?0:Math.max(0,kd.tahan-dt); if (!kd.tahan) kd.h+=Math.atan2(Math.sin(s.h-kd.h),Math.cos(s.h-kd.h))*(1-Math.exp(-dt*2.3)); kd.j+=(jr-kd.j)*(1-Math.exp(-dt*2)); const kx=Math.cos(kd.h), kz=Math.sin(kd.h), rumah=s.x<-86;
+    let px=s.x+.6*cx-kx*kd.j, pz=s.z+.6*cz-kz*kd.j; if (rumah) { px=Math.max(px,-106.6); pz=Math.max(8.4,Math.min(23.6,pz)); }
+    cam.position.set(px,1.95+cp*.25,pz); cam.lookAt(s.x+.6*cx+kx*2.4,.78,s.z+.6*cz+kz*2.4); cam.aspect=asp; cam.near=.1; cam.fov=(tegak?62:48)+cp*5; cam.updateProjectionMatrix();
+    R.shadowMap.enabled=mutu==='tinggi'; R.toneMappingExposure=1.12; R.render(sr,cam); return true;
+  }
+  const API={ dunia:duniaR, mulai, bengkel:bengkelR, putar:putarB, thumb, siapkan, balap:balapR, get siap(){return siap}, get kamera(){return kameraM}, set kamera(v){kameraM=v;pos=null}, set mutu(v){ if (v!==mutu) { kunciB=''; kecil.clear(); } mutu=v; Motor3D.detail=v==='tinggi'?1:.6; dpr=batasDpr(); W=0 }, get mutu(){return mutu}, turunkan(){ if (dpr>1) { dpr=Math.max(1,dpr-.4); return true } return false }, lepasBalap(){ bersihS() }, modelSiap(){ kunciB=''; kecil.clear(); modelBaru=true; }, info(){return R.info.render} };
   return API;
 })();
