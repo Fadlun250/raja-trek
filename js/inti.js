@@ -104,7 +104,7 @@ function spek(id, lv, setel, jalan, o) {
     nos: .6*L('nitro')*(o.nitro === 'basah' ? .72 : 1), jenisNos: o.nitro === 'basah' ? 'basah' : 'kering', dayaNos: cc*(o.nitro === 'basah' ? .1 : .07),
     cda: (M.cda || .4) * (ceper ? .95 : 1) * (1 + .0075*Math.min(4, o.buka ?? o.enteng ?? 0)) * WT.angin * (BL.aero ? .93 : 1), gulir: B.gulir + kasar*8};
   // mesin lebih besar daripada kemampuan rangka: motor meliuk, ban sulit menggigit, tenaga terbuang. Rangka ringan juga menguatkan
-  p.kuat = Math.round(WT.kuat*(1 + .05*L('rangka'))); p.liuk = Math.max(0, ccKelas(id, cc)/p.kuat - 1);
+  p.kuat = Math.round(WT.kuat*(1 + .05*L('rangka'))); p.liuk = o.kaku ? 0 : Math.max(0, ccKelas(id, cc)/p.kuat - 1);
   if (p.liuk) { const l = Math.min(1, p.liuk); p.mu *= 1 - .1*l; p.eff *= 1 - .09*l; p.cda *= 1 + .3*l; }
   if (M.cvt && BL.cepat) p.eff *= 1.02;
   if (M.cvt) {
