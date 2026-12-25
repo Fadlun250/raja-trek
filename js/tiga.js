@@ -137,7 +137,15 @@ const Tiga = (() => {
 
   // ---------- balapan ----------
   let A1=null, A2=null, asap=[], kunciS='', lampuS=null, kameraM='kejar', pos=null, tampilAsap=0;
-  function bersihS() { if (!sr) return; for (const a of [A1,A2]) if (a) { sr.remove(a); Motor3D.lepaskan(a); } A1=A2=null; }
+  // pembalap yang terlempar dikembalikan dulu ke motornya supaya memorinya ikut dilepas
+  function pulangkan(a) { const u=a&&a.userData; if (u&&u.lempar) { u.badan.add(u.orang); u.lempar=null; } }
+  // motor rebah menyeret aspal, pembalap terguling lalu berhenti. Tanpa luka, hanya boneka
+  function tumbang(a, s, dt, z0) { a.rotation.order='YXZ'; const u=a.userData, t=s.tumbang, sisi=s.sisi||1, k=Math.min(1,t/.42), e=k*k*(3-2*k), r=u.orang;
+    a.rotation.x=sisi*1.38*e; a.position.y=.13*e; a.position.z=z0+sisi*Math.min(1.1,t*1.5)*e; a.rotation.y=-sisi*Math.min(1.5,t*(.5+(s.vJatuh||0)*.03));
+    if (r&&!u.lempar&&t>.1) { sr.attach(r); r.visible=true; u.lempar={vx:(s.vJatuh||0)*.86,vy:1.7,vz:sisi*.9,y0:r.position.y,q:0,p:r.position.clone(),r:r.rotation.clone()}; }
+    const L=u.lempar; if (L) { L.vx=Math.max(0,L.vx-(L.p.y<=L.y0+.14?7.5:1)*dt); L.vz*=1-dt*1.5; L.vy-=9.8*dt; L.p.x+=L.vx*dt; L.p.y=Math.max(L.y0+.1,L.p.y+L.vy*dt); L.p.z=Math.max(-4.1,Math.min(4.1,L.p.z+L.vz*dt)); if (L.p.y<=L.y0+.1) L.vy=Math.abs(L.vy)>1.2?-L.vy*.28:0; L.q=Math.min(1,L.q+dt*2.6); r.position.copy(L.p); r.rotation.order='YXZ'; L.g=(L.g||0)+L.vx*dt*.55; r.rotation.set(L.r.x+sisi*1.42*L.q,sisi*Math.min(1.2,L.g*.35),L.r.z); }
+    if (s.v>1.5) for (let i=0;i<2;i++) { const p=asap[tampilAsap++%asap.length]; p.userData={u:0,l:1,vx:s.v*.35,vy:.4+Math.random()*.7}; p.position.set(a.position.x+Math.random()*1.1,.12,a.position.z+(Math.random()-.5)*.6); } }
+  function bersihS() { if (!sr) return; pulangkan(A1); pulangkan(A2); for (const a of [A1,A2]) if (a) { sr.remove(a); Motor3D.lepaskan(a); } A1=A2=null; }
   function siapkan(trek, jarak, g1, g2, hantu) {
     if (!siap) return false; const k=trek+jarak+mutu;
     if (k!==kunciS) { bersihS(); if (sr) sr.traverse(o=>{ if (o.isMesh||o.isLineSegments) { o.geometry.dispose(); [].concat(o.material).forEach(m=>{ for (const q of ['map','emissiveMap','roughnessMap']) if (m[q]&&m[q]!==Motor3D.glow()) m[q].dispose(); m.dispose(); }); } }); sr=buatTrek(trek,jarak); kunciS=k; asap=[];
@@ -148,14 +156,16 @@ const Tiga = (() => {
     lampuS.intensity=SUAS[trek].malam?6:SUAS[trek].hujan?2.5:0; pos=null; return true;
   }
   let pesertaS=null, modelBaru=false; // modelBaru: ada .glb yang selesai dimuat sesudah motor terpasang
-  function pasangMotor() { const [g1,g2,hantu]=pesertaS; for (const a of [A1,A2]) if (a) { sr.remove(a); Motor3D.lepaskan(a); } A1=A2=null; modelBaru=false; A1=Motor3D.buat(g1,{orang:true}); A1.position.z=1.3; sr.add(A1); if (g2) { { /* lawan selalu lebih jauh dari kamera: geometri sedikit lebih ringan */ const dt0=Motor3D.detail; Motor3D.detail=Math.min(dt0,.7); A2=Motor3D.buat(g2,{orang:true,hantu}); Motor3D.detail=dt0; } A2.position.z=-1.3; sr.add(A2); } }
+  function pasangMotor() { const [g1,g2,hantu]=pesertaS; pulangkan(A1); pulangkan(A2); for (const a of [A1,A2]) if (a) { sr.remove(a); Motor3D.lepaskan(a); } A1=A2=null; modelBaru=false; A1=Motor3D.buat(g1,{orang:true}); A1.position.z=1.3; sr.add(A1); if (g2) { { /* lawan selalu lebih jauh dari kamera: geometri sedikit lebih ringan */ const dt0=Motor3D.detail; Motor3D.detail=Math.min(dt0,.7); A2=Motor3D.buat(g2,{orang:true,hantu}); Motor3D.detail=dt0; } A2.position.z=-1.3; sr.add(A2); } }
   function gerak(a, x, s, dt, c) { const u=a.userData; a.position.x=x; u.poros.rotation.z=s.w||0; u.belakang.rotation.z=-x/u.r*(1+(s.spin||0)*.5); u.depan.rotation.z=-x/u.rd; Gerak.langkah(a,x,s,c,dt); const ap=s.nyala||s.letup>0; u.api.visible=!!ap; if (ap) u.api.scale.set(.8+Math.random()*.6,1,1); }
+  // oleng: setang dan badan bergoyang, makin parah makin lebar
+  function goyang(a, o, t, z) { a.rotation.order='YXZ'; const w=t*(17-o*4), k=o*o*.5+o*.5; a.rotation.y=Math.sin(w)*.085*k; a.rotation.x+=Math.sin(w-1.1)*.17*k; a.position.z=z+Math.sin(w-.6)*.13*k; }
   function balapR(el, d) {
     if (!siap||!A1) return false; /* ganti model hanya sebelum motor jalan */ if (modelBaru&&d.saya.s.v<.01&&!(d.dia&&d.dia.s.v>.01)) pasangMotor(); pasang(el); if (W<8) return false; const s=d.saya.s, dt=Math.min(.05,d.dt||.016), U=sr.userData, x=d.saya.x;
     const mk=d.geser||0, zs=1.3+mk*.55; A1.position.z=zs; // kontrol miring HP
-    const kasar=1+(LINTASAN[d.trek]||{}).kasar*3, laju={fase:d.fase,tenang:d.tenang,bump:kasar}; A1.userData.orang.visible=kameraM!=='stang';
-    gerak(A1,x,s,dt,{...laju,...d.kendali,badan:d.badan||0}); A1.rotation.x=mk*.11+Gerak.miring(A1);
-    if (A2&&d.dia) { const q=d.dia.s; gerak(A2,d.dia.x,q,dt,{...laju,...d.kendaliDia,fase:q.v>.3?(d.fase==='lari'?'lari':'lewat'):d.fase==='siap'?'siap':'lampu'}); A2.rotation.x=Gerak.miring(A2); }
+    const kasar=1+(LINTASAN[d.trek]||{}).kasar*3, laju={fase:d.fase,tenang:d.tenang,bump:kasar}; const jt1=s.tumbang||0, ol=s.oleng||0; A1.userData.orang.visible=kameraM!=='stang'||jt1>0;
+    gerak(A1,x,s,dt,{...laju,...d.kendali,badan:d.badan||0}); A1.rotation.x=mk*.11+Gerak.miring(A1); A1.position.y=0; A1.rotation.y=0; if (jt1) tumbang(A1,s,dt,zs); else if (ol>.05) goyang(A1,ol,d.t,zs);
+    if (A2&&d.dia) { const q=d.dia.s; gerak(A2,d.dia.x,q,dt,{...laju,...d.kendaliDia,fase:q.v>.3?(d.fase==='lari'?'lari':'lewat'):d.fase==='siap'?'siap':'lampu'}); A2.rotation.x=Gerak.miring(A2); A2.position.y=0; A2.position.z=-1.3; A2.rotation.y=0; if (q.tumbang) tumbang(A2,q,dt,-1.3); }
     // asap ban dan knalpot 2-tak
     for (const [a,o] of [[A1,s],[A2,d.dia&&d.dia.s]]) if (a&&o) { const l=o.spin>.05?1:0, k=DUATAK.includes((a===A1?d.saya.g:d.dia.g).jenis)&&(o.v>0||o.rpm>3000)?.22:0; if (Math.random()<(l?.95:k)) { const p=asap[tampilAsap++%asap.length]; p.userData={u:0,l,vx:l?o.v*.15-1.5:o.v*.1-1.2,vy:.5+Math.random()*.6}; p.position.set(a.position.x-(l?.25:.5)-Math.random()*.2,l?.14:.38,a.position.z+(Math.random()-.5)*.3); } }
     for (const p of asap) { const q=p.userData; q.u+=dt; const m=q.l?1.1:.55; if (q.u>m) { p.material.opacity=0; continue; } p.position.x+=(q.vx||0)*dt; p.position.y+=(q.vy||0)*dt; const z=(q.l?.5:.25)+q.u*(q.l?1.9:.9); p.scale.set(z,z,1); p.material.opacity=(q.l?.5:.22)*(1-q.u/m); }
@@ -164,10 +174,12 @@ const Tiga = (() => {
     lampuS.position.set(x+1.3,.85,zs); lampuS.target.position.set(x+14,0,zs-.2+mk*1.2);
     // kamera
     const asp=W/H, tegak=asp<1, cp=Math.min(1,s.v/45), u=A1.userData; let P, T, fov;
-    if (kameraM==='samping') { P=new THREE.Vector3(x+1+cp*.6,1.05,4.72); T=new THREE.Vector3(x+1+cp*.6,.78,0); fov=tegak?60:46; }
-    else if (kameraM==='stang') { P=new THREE.Vector3(x+.52,1.22+(s.w||0)*.5,1.3); T=new THREE.Vector3(x+9,.75+(s.w||0)*3,.9); fov=(tegak?74:62)+cp*14; }
+    if (jt1) { const m=Math.min(1,jt1*1.6), L=A1.userData.lempar, cx=L?(x+L.p.x)/2:x; P=new THREE.Vector3(cx-3.4-m*1.4,1.9+m*.9,1.3+1.6); T=new THREE.Vector3(cx+1,.3,A1.position.z*.75); fov=tegak?68:48; }
+    else if (kameraM==='samping'&&!jt1) { P=new THREE.Vector3(x+1+cp*.6,1.05,4.72); T=new THREE.Vector3(x+1+cp*.6,.78,0); fov=tegak?60:46; }
+    else if (kameraM==='stang'&&!jt1) { P=new THREE.Vector3(x+.52,1.22+(s.w||0)*.5,1.3); T=new THREE.Vector3(x+9,.75+(s.w||0)*3,.9); fov=(tegak?74:62)+cp*14; }
     else { const j=1+cp*.35; const dm=tegak?1-cp:0; /* layar tegak sempit: mundur dan menoleh ke lawan saat pelan */ P=new THREE.Vector3(x-(tegak?2.7:2.5)*j-dm*1,1.62+cp*.1+dm*.12,1.3+(tegak?1.55:1.7)-dm*.35); T=new THREE.Vector3(x+2.1+cp*1.6,tegak?.62:.7,(tegak?-.12:-.05)-dm*.22); fov=(tegak?58:44)+cp*15+dm*5; }
     if (mk&&kameraM!=='samping') { P.z+=mk*.5; T.z+=mk*1.1; }
+    if (!d.tenang&&ol>.25&&!jt1) { const g=(ol-.25)*.05; P.y+=Math.sin(d.t*31)*g*.6; P.z+=Math.sin(d.t*23)*g; }
     if (!d.tenang&&s.v>20) { const g=(s.v-20)*.00022; P.y+=(Math.random()-.5)*g*2; P.z+=(Math.random()-.5)*g*2; }
     if (!pos||kameraM==='stang') pos=P.clone(); else { const f=1-Math.exp(-dt*7); pos.y+=(P.y-pos.y)*f; pos.z+=(P.z-pos.z)*f; const sel=P.x-pos.x; pos.x=Math.abs(sel)>6?P.x:P.x-Math.max(-.5,Math.min(.5,sel))*(1-f); }
     cam.position.copy(pos); cam.lookAt(T); if (mk&&kameraM!=='samping') cam.rotateZ(-mk*.075); cam.aspect=asp; cam.near=kameraM==='stang'?.12:.1; cam.fov=fov; cam.updateProjectionMatrix();

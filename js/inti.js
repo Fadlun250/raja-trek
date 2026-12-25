@@ -116,6 +116,7 @@ function spek(id, lv, setel, jalan, o) {
   } else p.g = M.g.map((x,i) => x * st.akhir * (1 + st.rapat * i/(M.g.length-1)));
   let hp = 0; for (let r = 2000; r < p.red; r += 100) { const q = torsi(p,r)*r/7121; if (q > hp) { hp = q; p.rpmHp = r; } }
   p.hp = hp; p.eff *= 1 - .09*(1 - (o.kampas ?? 1));                     // kampas gosong selip terus
+  p.stabil = .5 + kk.mount*.012 + L('rangka')*.035 - Math.max(0, kk.keras-6)*.03 - (ceper ? -.06 : 0) - Math.max(0, kk.tinggi)*.012; p.kasar = kasar; p.basah = wet; p.aus = o.aus ?? 1; p.bengkok = o.bengkok || 0;
   // pindah beban ke belakang: jarak sumbu roda memanjang dan ceper = berkurang, buntut ditinggikan = bertambah
   p.hl = .52 * 1.25/(1.25 + kk.mount/100) * (1 + kk.tinggi*.014) * (ceper ? .95 : 1);
   p.aw = 9.2*.52/p.hl;                                                   // batas percepatan sebelum roda depan terangkat
@@ -193,6 +194,20 @@ function langkah(p, s, c, dt) {
   } else s.w = Math.max(0, Math.min(.12, s.w + (s.a > aw-.8 ? .4 : -.5)*dt));
   s.v = Math.max(0, s.v + a*dt); s.x += s.v*dt;
 }
+// ---------- oleng: s.oleng 0 = lurus, 1 = jatuh. Tidak mengubah tenaga, jadi waktu tempuh lari yang bersih tetap sama ----------
+// c: {gas, badan, bantu}. acak: pembangkit angka 0..1
+function olengLangkah(p, s, c, dt, acak = Math.random) {
+  const v = s.v, cp = (v/40)**2, sumber = p.liuk*1.1*cp + Math.max(0, s.spin-.16)*2.2*Math.min(1, v/9) + (p.kasar*.3 + (1-p.aus)*.32 + p.bengkok*.75 + (p.basah ? .1 : 0))*cp;
+  const redam = p.stabil + (c.gas < .4 ? 1.9 : 0) + (c.bantu ? .1 : 0) + Math.max(0, c.badan || 0)*.25, o = s.oleng || 0;
+  let d = o*(sumber*1.25 - redam); if (acak() < dt*1.6) d += sumber*(.12 + acak()*.4)/dt*(c.gas < .4 ? .3 : 1); // lubang kecil dan angin samping
+  if (s.w > .5 && !s.tinggi) { s.tinggi = 1; } else if (s.tinggi && s.w <= .02) { s.tinggi = 0; d += (.22 + .3*Math.min(1, v/20))/dt; } // roda depan mendarat dari standing tinggi
+  if (s.jatuh > .69) { d += .4/dt; }
+  s.oleng = Math.max(0, o + d*dt); if (v > 1 && s.oleng > .3) s.v -= (s.oleng-.3)*1.1*dt; return s.oleng;
+}
+// peluang jatuh kalau gas dibuka penuh tanpa pernah diangkat
+function peluangJatuh(p, jarak, n = 40) { let j = 0, maks = 0; for (let i = 0; i < n; i++) { const s = mulaiOto(p); let t = 0, m = 0; while (s.x < jarak && t < 60) { otomatis(p, s, 1/120); m = Math.max(m, olengLangkah(p, s, {gas:1}, 1/120)); t += 1/120; if (m >= 1) { j++; break; } } maks += Math.min(1, m); } return {jatuh:j/n, goyang:maks/n}; }
+// peluang putus dalam satu balapan menurut sisa umur 0..1
+const peluangPutus = x => x >= .4 ? 0 : ((.4-x)/.4)**1.4*.55;
 // Pengendara otomatis: dipakai lawan dan perkiraan waktu di bengkel
 function otomatis(p, s, dt) {
   if (p.g && s.kop >= 1 && s.gigi < p.g.length-1) {
@@ -247,4 +262,4 @@ function bosMusim(n, babak) {
   const a = perkiraan(rapi(nk < 3 ? 'jago' : nk === 3 ? 'lanang' : 'kilat', {mesin:rakit(cc, 1)}), L.jarak).t, telat = Math.max(.22, a - t + .5 - .025*Math.min(n, 8) - babak*.01);
   return simpanBos[kunci] = {nama:BOS[babak], id, lv, me, p, ban, telat, t, trek, kelas, hadiah:Math.round(K.hadiah*(1.6+babak*.25)/50)*50};
 }
-if (typeof module !== 'undefined') module.exports = {ALIAS,WATAK,BALAP,hargaBalap,bosMusim,hadiahMusim,biayaMusim,BAN,MOTOR,PART,KAKI,LINTASAN,KELAS,spek,perkiraan,lvRata,hargaPart,rakit,setelOto,lawanKelas,isiCc,ccKelas};
+if (typeof module !== 'undefined') module.exports = {_u:{mulaiOto,langkah,otomatis,olengLangkah},ALIAS,WATAK,peluangJatuh,peluangPutus,olengLangkah,BALAP,hargaBalap,bosMusim,hadiahMusim,biayaMusim,BAN,MOTOR,PART,KAKI,LINTASAN,KELAS,spek,perkiraan,lvRata,hargaPart,rakit,setelOto,lawanKelas,isiCc,ccKelas};
