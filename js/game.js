@@ -207,19 +207,26 @@ function rekaman(x,dua){ // satu putaran rekaman ledakan mesin: 4-tak berdentum,
   const f=dua?80:40,n=8,sr=x.sampleRate,P=Math.floor(sr/f),N=P*n,b=x.createBuffer(1,N,sr),d=b.getChannelData(0); let a=0;
   for(let i=0;i<n;i++){const kuat=.86+Math.random()*.28; for(let j=0;j<P*2.4;j++){const t=j/sr;let y; if(dua)y=Math.exp(-t*190)*Math.sin(TAU*410*t)+.42*Math.exp(-t*115)*Math.sin(TAU*930*t+.6)+.3*Math.exp(-t*330)*(Math.random()*2-1); else y=Math.exp(-t*70)*Math.sin(TAU*88*t)+.55*Math.exp(-t*95)*Math.sin(TAU*205*t+.4)+.42*Math.exp(-t*170)*(Math.random()*2-1); d[(i*P+j)%N]+=y*kuat} }
   for(const v of d)a=Math.max(a,Math.abs(v)); for(let i=0;i<N;i++)d[i]/=a; b.dasar=f; return b }
-function suaraMesin(x,dua,p,keras){ const q=x.createBufferSource(),pk=x.createBiquadFilter(),lp=x.createBiquadFilter(),g=x.createGain(); q.buffer=(A.rek[dua?1:0]||(A.rek[dua?1:0]=rekaman(x,dua)));q.loop=true;pk.type='peaking';pk.Q.value=dua?2.2:1.1;lp.type='lowpass';g.gain.value=0;q.connect(pk).connect(lp).connect(g).connect(x.destination);q.start();
-  return {dua,keras,set(rpm,gas,vol){const t=x.currentTime,z=rpm/p.red,buka=p.silenser?1:0; q.playbackRate.setTargetAtTime(rpm/(dua?60:120)/q.buffer.dasar,t,.02);
-    pk.frequency.setTargetAtTime(dua?760+z*760:p.leher?520+z*500:300+z*260,t,.04); pk.gain.setTargetAtTime(dua?Math.max(2,15-Math.abs(z-.84)*46):p.leher?8:4,t,.05); lp.frequency.setTargetAtTime((dua?1500:900)+(buka?2600:0)+z*1500+gas*1100,t,.04); g.gain.setTargetAtTime(vol*(.1+gas*.17)*(buka?1.25:1)*keras,t,.04)},stop(){try{g.gain.setTargetAtTime(0,x.currentTime,.05);q.stop(x.currentTime+.4)}catch(e){}}} }
-function siapSuara(){ if(!S.suara)return; try{ if(!A)A={x:new (window.AudioContext||window.webkitAudioContext)(),rek:[]}; if(A.x.state!=='running')A.x.resume()}catch(e){A=null} }
+function suaraMesin(x,dua,p,keras){ const q=x.createBufferSource(),pk=x.createBiquadFilter(),lp=x.createBiquadFilter(),g=x.createGain(); q.buffer=(A.rek[dua?1:0]||(A.rek[dua?1:0]=rekaman(x,dua)));q.loop=true;pk.type='peaking';pk.Q.value=dua?2.2:1.1;lp.type='lowpass';g.gain.value=0;q.connect(pk).connect(lp).connect(g);const sr2=x.createStereoPanner?x.createStereoPanner():null,ujung=sr2?g.connect(sr2):g;ujung.connect(A.out);if(A.lain&&A.lain.gema)ujung.connect(A.lain.gema);
+  if(p.silenser){const w=x.createWaveShaper(),c=new Float32Array(257);for(let i=0;i<257;i++){const v=i/128-1;c[i]=Math.tanh(v*2.6)*.8}w.curve=c;lp.disconnect();lp.connect(w).connect(g)} q.start();
+  return {dua,keras,set(rpm,gas,vol,geser=0,dop=1){const t=x.currentTime,z=rpm/p.red,buka=p.silenser?1:0; if(sr2)sr2.pan.setTargetAtTime(geser,t,.08); q.playbackRate.setTargetAtTime(rpm/(dua?60:120)/q.buffer.dasar*dop,t,.02);
+    pk.frequency.setTargetAtTime(dua?760+z*760:p.leher?520+z*500:300+z*260,t,.04); pk.gain.setTargetAtTime(dua?Math.max(2,15-Math.abs(z-.84)*46):p.leher?8:4,t,.05); lp.frequency.setTargetAtTime(buka?(dua?4100:3500)+z*1500+gas*1100:(dua?1250:620)+z*1050+gas*650,t,.04); g.gain.setTargetAtTime(vol*(.1+gas*.17)*(buka?1.2:1.05)*keras,t,.04)},stop(){try{g.gain.setTargetAtTime(0,x.currentTime,.05);q.stop(x.currentTime+.4)}catch(e){}}} }
+function siapSuara(){ if(!S.suara)return; try{ if(!A){const x=new (window.AudioContext||window.webkitAudioContext)();A={x,rek:[],out:Derau.keluaran(x)}} if(A.x.state!=='running')A.x.resume()}catch(e){A=null} }
 // iOS baru mengizinkan suara setelah sentuhan pertama, dan bisa menjedanya lagi sesudah telepon atau pindah aplikasi
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
 function bukaSuara(){ if(!S.suara||(A&&A.x.state==='running'))return; siapSuara(); if(!A)return; try{const q=A.x.createBufferSource();q.buffer=A.x.createBuffer(1,1,22050);q.connect(A.x.destination);q.start()}catch(e){} }
 for(const x of['touchend','pointerup','click','keydown'])document.addEventListener(x,bukaSuara,{capture:true,passive:true});
-function pasangSuara(){ if(!A||!S.suara)return; lepasSuara(); const u=U(),k=(u.lv.knalpot||0)>1; try{A.saya=suaraMesin(A.x,!!MOTOR[S.motor].dua,{red:R.p.red,leher:k&&u.leher==='step',silenser:k&&u.silenser==='lepas'},1); if(R.d&&R.d.id)A.dia=suaraMesin(A.x,!!MOTOR[R.d.id].dua,{red:R.d.p.red,silenser:true},.45)}catch(e){} }
-function lepasSuara(){ if(A)for(const k of['saya','dia'])if(A[k]){A[k].stop();A[k]=null} }
-function mesinBunyi(rpm,gas,on){ if(!A)return; if(!on||!S.suara){lepasSuara();return} if(A.saya)A.saya.set(rpm,gas,1); if(A.dia&&R&&R.d&&R.d.s){const j=Math.abs(R.d.x-R.s.x);A.dia.set(R.d.s.rpm,R.fase==='lari'?1:.3,Math.max(0,1-j/45))} }
-function letup(n=2){ if(!A||!S.suara)return; const x=A.x; for(let i=0;i<n;i++){const t=x.currentTime+.03+i*.055+Math.random()*.03,b=x.createBuffer(1,x.sampleRate*.07,x.sampleRate),d=b.getChannelData(0);for(let j=0;j<d.length;j++)d[j]=(Math.random()*2-1)*Math.exp(-j/x.sampleRate*85);const q=x.createBufferSource(),f=x.createBiquadFilter(),g=x.createGain();q.buffer=b;f.type='bandpass';f.frequency.value=700+Math.random()*700;f.Q.value=.7;g.gain.value=.55;q.connect(f).connect(g).connect(x.destination);q.start(t)} }
-function bip(f,d=.12,v=.12){ if(!S.suara)return;siapSuara();if(!A)return;const o=A.x.createOscillator(),g=A.x.createGain(),t=A.x.currentTime;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(A.x.destination);o.start();o.stop(t+d) }
+function pasangSuara(){ if(!A||!S.suara)return; lepasSuara(); const u=U(),k=(u.lv.knalpot||0)>1; try{A.lain=Derau.pasang(A.x,A.out,{cvt:!!R.p.cvt,basah:!!R.L.basah,trek:S.trek}); A.saya=suaraMesin(A.x,!!MOTOR[S.motor].dua,{red:R.p.red,leher:k&&u.leher==='step',silenser:k&&u.silenser==='lepas'},1); if(R.d&&R.d.id)A.dia=suaraMesin(A.x,!!MOTOR[R.d.id].dua,{red:R.d.p.red,silenser:(R.d.g.knalpot||0)>1},.62)}catch(e){} }
+function lepasSuara(){ if(A)for(const k of['saya','dia','lain'])if(A[k]){A[k].stop();A[k]=null} }
+let gasLalu=0;
+function mesinBunyi(rpm,gas,on,dt=.016){ if(!A)return; if(!on||!S.suara){lepasSuara();return} const r=R,s=r&&r.s,p=r&&r.p; if(A.saya)A.saya.set(rpm,gas,1);
+  if(r&&A.lain){ const jl=r.fase==='lari'&&r.reaksi!==null||r.fase==='lewat'; A.lain.set({v:s.v,spin:s.spin,rpm,red:p.red,gas,kop:T.kop,jalan:jl,x:s.x,jarak:r.L.jarak,dt});
+    // gas ditutup mendadak di putaran tinggi: knalpot bebas hambatan meletup kecil
+    const u=U(); if(gasLalu-gas>.5){if(jl&&rpm>p.red*.6&&!p.cvt&&u.silenser==='lepas'&&(u.lv.knalpot||0)>1)letup(2);gasLalu=gas} gasLalu=Math.max(gas,gasLalu-dt*2) }
+  if(A.dia&&r&&r.d&&r.d.s){ // lawan: makin jauh makin pelan dan teredam, bergeser ke sisinya, nadanya turun saat menjauh
+    const d=r.d,j=d.x-s.x,q=Math.hypot(j,2.6),beda=(d.s.v-s.v)*Math.sign(j||1); A.dia.set(d.s.rpm,r.fase==='siap'?.12:r.fase==='lampu'?.5:1,Math.min(1.1,3.4/(q+.8)),Math.max(-.85,-.8*2.6/q),343/(343+beda)) } }
+function letup(n=2){ if(!A||!S.suara)return; const x=A.x; for(let i=0;i<n;i++){const t=x.currentTime+.03+i*.055+Math.random()*.03,b=x.createBuffer(1,x.sampleRate*.07,x.sampleRate),d=b.getChannelData(0);for(let j=0;j<d.length;j++)d[j]=(Math.random()*2-1)*Math.exp(-j/x.sampleRate*85);const q=x.createBufferSource(),f=x.createBiquadFilter(),g=x.createGain();q.buffer=b;f.type='bandpass';f.frequency.value=700+Math.random()*700;f.Q.value=.7;g.gain.value=.55;q.connect(f).connect(g).connect(A.out);if(A.lain&&A.lain.gema)g.connect(A.lain.gema);q.start(t)} }
+function bip(f,d=.12,v=.12){ if(!S.suara)return;siapSuara();if(!A)return;const o=A.x.createOscillator(),g=A.x.createGain(),t=A.x.currentTime;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(A.out);o.start();o.stop(t+d) }
 const klik=()=>{bip(520,.07);setTimeout(()=>bip(780,.1),70)};
 
 // ---------- balapan ----------
@@ -258,7 +265,7 @@ const pesan=t=>{if($('pesan').textContent!==t)$('pesan').textContent=t};
 function lampu(n,salah){[...$('lampu').children].forEach((e,i)=>e.className=salah?'m':i<3?(n>i&&n<4?'k':''):(n===4?'h':''))}
 let jalan=false,lalu=0,lambat=.016,hit=0; const hening=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const zona=p=>p.cvt?[p.gigit*.86,p.gigit*1.18]:[p.red*.56,p.red*.74];
-function oper(d=1){ const rl=R&&R.s.rpm; if(R&&R.fase==='lari'&&(d>0?naik:turun)(R.p,R.s)){ const r=rl/R.p.red; if(d>0){R.nanti={ke:R.s.gigi+1,dari:rl,t:R.et}; const u=U(); if(r>.86&&!R.p.dua&&(u.lv.knalpot||0)>1){letup(u.silenser==='lepas'?3:1);R.s.letup=.16} } if(d>0)kilas(r>.985?'Telat, kena limiter':r>.86?'Oper pas!':'Terlalu cepat'); } }
+function oper(d=1){ const rl=R&&R.s.rpm; if(R&&R.fase==='lari'&&(d>0?naik:turun)(R.p,R.s)){ const r=rl/R.p.red; if(A&&A.lain)A.lain.hentak(d>0?1:.7); if(d>0){R.nanti={ke:R.s.gigi+1,dari:rl,t:R.et}; const u=U(); if(r>.86&&!R.p.dua&&(u.lv.knalpot||0)>1){letup(u.silenser==='lepas'?3:1);R.s.letup=.16} } if(d>0)kilas(r>.985?'Telat, kena limiter':r>.86?'Oper pas!':'Terlalu cepat'); } }
 let kl=0; const kilas=t=>{pesan(t);kl=.8};
 function tik(dt){
   const r=R,s=r.s,p=r.p,z=zona(p);
@@ -280,7 +287,7 @@ function tik(dt){
     else { r.et+=dt; const x0=s.x; langkah(p,s,{gas:r.gas,kopling:T.kop,nos:T.nos,santai:r.santai,bantu:r.santai,badan:r.badan||0},dt); telemetri(r,s,x0,dt); r.maks=Math.max(r.maks,s.v); if(r.rekam.length<=r.et/.1)r.rekam.push(+s.x.toFixed(2)); if(s.jatuh>.68)kilas('Roda depan ketinggian!'); if(s.v<.3&&r.et>1&&!kl)pesan('Tahan Gas') }
     const d=r.d; if(d){ if(d.hantu){const i=r.t/.1,a=Math.floor(i),h=d.hantu;d.s.v=((h[a+1]??0)-(h[a]??0))*10;d.x=a+1<h.length?h[a]+(h[a+1]-h[a])*(i-a):h[h.length-1]+40*(i-h.length+1)*.1;d.s.v=Math.max(0,d.s.v)}
       else if(r.t>d.reaksi){otomatis(d.p,d.s,dt);d.x=d.s.x} if(d.selesai===null&&d.x>=r.L.jarak)d.selesai=r.t }
-    if(s.x>=r.L.jarak){r.fase='lewat';r.total=r.t;r.tm=0;r.menang=!d||d.selesai===null;pesan(!d?'Finis!':r.menang?'Menang!':'Kalah');kl=0;bip(r.menang?990:220,.5)}
+    if(s.x>=r.L.jarak){r.fase='lewat';r.total=r.t;r.tm=0;r.menang=!d||d.selesai===null;pesan(!d?'Finis!':r.menang?'Menang!':'Kalah');kl=0;bip(r.menang?990:220,.5);if(A&&A.lain)A.lain.sorak(r.menang?1:.55)}
     return;
   }
   if(r.fase==='lewat'){ r.tm+=dt;r.t+=dt; langkah(p,s,{gas:.12,santai:true},dt); s.v*=1-dt*.5; if(p.g&&s.rpm>p.red*.95)naik(p,s); const d=r.d; if(d){if(d.hantu)d.x+=d.s.v*dt;else{otomatis(d.p,d.s,dt);d.x=d.s.x}if(d.selesai===null&&d.x>=r.L.jarak)d.selesai=r.t} if(r.tm>1.6){r.fase='selesai';akhir()} }
@@ -331,13 +338,14 @@ function putar(t){
   if(!R||$('balap').hidden){jalan=false;mesinBunyi(1500,0,false);return}
   requestAnimationFrame(putar);
   let dt=lalu?Math.min(.05,(t-lalu)/1000):0;lalu=t; Miring.baca(dt); const mm=Miring.nyala; R.badan=mm&&S.miring.mode!=='kamera'?Miring.nilai.maju:0; $('hudMiring').hidden=!mm; if(mm)gambarM($('hudMiring')); const n=Math.ceil(dt*240);for(let i=0;i<n&&R.fase!=='selesai';i++)tik(dt/n);
-  const d=R.d, data={trek:S.trek,jarak:R.L.jarak,saya:{x:R.s.x,s:R.s,g:rupaKu()},dia:d||null,t:t/1000,dt,tenang:hening,badan:R.badan,geser:mm&&S.miring.mode==='kamera'?Miring.nilai.kanan:0};
+  const d=R.d, data={trek:S.trek,jarak:R.L.jarak,saya:{x:R.s.x,s:R.s,g:rupaKu()},dia:d||null,t:t/1000,dt,tenang:hening,badan:R.badan,geser:mm&&S.miring.mode==='kamera'?Miring.nilai.kanan:0,fase:R.fase,
+    kendali:{gas:R.gas,kop:T.kop,menang:R.menang,cvt:!!R.p.cvt,red:R.p.red,satuKaki:!R.p.cvt,keras:(U().kaki||{}).keras},kendaliDia:d&&d.p?{gas:R.fase==='siap'?.1:.8,kop:R.fase!=='lari',menang:!R.menang,cvt:!!d.p.cvt,red:d.p.red,satuKaki:!d.p.cvt}:{gas:0,red:R.p.red,cvt:!!R.p.cvt}};
   if(!(R.tiga&&Tiga.balap($('layar'),data))){ $('trek').style.visibility='visible'; const [c,w,h]=kanvas($('trek')); balapan(c,w,h,data) }
   // turunkan ketajaman sedikit demi sedikit kalau perangkat kewalahan
   if(R.tiga&&dt>0&&R.fase!=='selesai'){lambat=lambat*.97+dt*.03;if(++hit>70&&lambat>.024){hit=0;lambat=.016;Tiga.turunkan()}}
   tako();
   $('wkt').textContent=dt2(R.et);const pc=v=>Math.min(100,v/R.L.jarak*100)+'%';$('pm').style.left=pc(R.s.x);if(d)$('pl').style.left=pc(d.x);$('lampu').hidden=R.fase==='lari'&&R.s.x>6||R.fase==='lewat';
-  mesinBunyi(R.s.rpm,R.gas,R.fase!=='selesai');
+  mesinBunyi(R.s.rpm,R.gas,R.fase!=='selesai',dt);
 }
 const tekan=(id,k)=>{const b=$(id),on=v=>e=>{e.preventDefault();if(b.disabled)return;if(v&&e.pointerId!==undefined)try{b.setPointerCapture(e.pointerId)}catch(_){}b.classList.toggle('on',v);T[k]=v};b.addEventListener('pointerdown',on(true));for(const x of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(x,on(false))};
 tekan('bg','gas');tekan('bk','kop');tekan('bn','nos');$('bo').addEventListener('pointerdown',e=>{e.preventDefault();if(!$('bo').disabled)oper()});

@@ -137,11 +137,13 @@ const Tiga = (() => {
   }
   let pesertaS=null, modelBaru=false; // modelBaru: ada .glb yang selesai dimuat sesudah motor terpasang
   function pasangMotor() { const [g1,g2,hantu]=pesertaS; for (const a of [A1,A2]) if (a) { sr.remove(a); Motor3D.lepaskan(a); } A1=A2=null; modelBaru=false; A1=Motor3D.buat(g1,{orang:true}); A1.position.z=1.3; sr.add(A1); if (g2) { A2=Motor3D.buat(g2,{orang:true,hantu}); A2.position.z=-1.3; sr.add(A2); } }
-  function gerak(a, x, s, dt) { const u=a.userData; a.position.x=x; u.poros.rotation.z=s.w||0; u.belakang.rotation.z=-x/u.r*(1+(s.spin||0)*.5); u.depan.rotation.z=-x/u.rd; const t=(s.a||0)*.0032; u.badan.rotation.z=t; const ap=s.nyala||s.letup>0; u.api.visible=!!ap; if (ap) u.api.scale.set(.8+Math.random()*.6,1,1); if (u.orang) u.orang.userData.kepala.rotation.z=-(s.w||0)*.7-.04; }
+  function gerak(a, x, s, dt, c) { const u=a.userData; a.position.x=x; u.poros.rotation.z=s.w||0; u.belakang.rotation.z=-x/u.r*(1+(s.spin||0)*.5); u.depan.rotation.z=-x/u.rd; Gerak.langkah(a,x,s,c,dt); const ap=s.nyala||s.letup>0; u.api.visible=!!ap; if (ap) u.api.scale.set(.8+Math.random()*.6,1,1); }
   function balapR(el, d) {
     if (!siap||!A1) return false; /* ganti model hanya sebelum motor jalan */ if (modelBaru&&d.saya.s.v<.01&&!(d.dia&&d.dia.s.v>.01)) pasangMotor(); pasang(el); if (W<8) return false; const s=d.saya.s, dt=Math.min(.05,d.dt||.016), U=sr.userData, x=d.saya.x;
-    const mk=d.geser||0, zs=1.3+mk*.55; A1.position.z=zs; A1.rotation.x=mk*.11; if (A1.userData.orang) A1.userData.orang.rotation.z=-(d.badan||0)*.07; // kontrol miring HP
-    gerak(A1,x,s,dt); if (A2&&d.dia) gerak(A2,d.dia.x,d.dia.s,dt);
+    const mk=d.geser||0, zs=1.3+mk*.55; A1.position.z=zs; // kontrol miring HP
+    const kasar=1+(LINTASAN[d.trek]||{}).kasar*3, laju={fase:d.fase,tenang:d.tenang,bump:kasar}; A1.userData.orang.visible=kameraM!=='stang';
+    gerak(A1,x,s,dt,{...laju,...d.kendali,badan:d.badan||0}); A1.rotation.x=mk*.11+Gerak.miring(A1);
+    if (A2&&d.dia) { const q=d.dia.s; gerak(A2,d.dia.x,q,dt,{...laju,...d.kendaliDia,fase:q.v>.3?(d.fase==='lari'?'lari':'lewat'):d.fase==='siap'?'siap':'lampu'}); A2.rotation.x=Gerak.miring(A2); }
     // asap ban dan knalpot 2-tak
     for (const [a,o] of [[A1,s],[A2,d.dia&&d.dia.s]]) if (a&&o) { const l=o.spin>.05?1:0, k=DUATAK.includes((a===A1?d.saya.g:d.dia.g).jenis)&&(o.v>0||o.rpm>3000)?.22:0; if (Math.random()<(l?.95:k)) { const p=asap[tampilAsap++%asap.length]; p.userData={u:0,l,vx:l?o.v*.15-1.5:o.v*.1-1.2,vy:.5+Math.random()*.6}; p.position.set(a.position.x-(l?.25:.5)-Math.random()*.2,l?.14:.38,a.position.z+(Math.random()-.5)*.3); } }
     for (const p of asap) { const q=p.userData; q.u+=dt; const m=q.l?1.1:.55; if (q.u>m) { p.material.opacity=0; continue; } p.position.x+=(q.vx||0)*dt; p.position.y+=(q.vy||0)*dt; const z=(q.l?.5:.25)+q.u*(q.l?1.9:.9); p.scale.set(z,z,1); p.material.opacity=(q.l?.5:.22)*(1-q.u/m); }
@@ -149,7 +151,7 @@ const Tiga = (() => {
     if (U.hj) { U.hj.position.x=x+4; const p=U.hj.geometry.attributes.position, a=p.array, lj=(s.v+2)*dt; for (let i=0;i<a.length;i+=6) { let y=a[i+1]-11*dt, X=a[i]-lj; if (y<0) y+=9; if (X<-9) X+=26; a[i]=X;a[i+1]=y;a[i+3]=X+.02+s.v*.012;a[i+4]=y+.34; } p.needsUpdate=true; }
     lampuS.position.set(x+1.3,.85,zs); lampuS.target.position.set(x+14,0,zs-.2+mk*1.2);
     // kamera
-    const asp=W/H, tegak=asp<1, cp=Math.min(1,s.v/45), u=A1.userData; let P, T, fov; A1.userData.orang.visible=kameraM!=='stang';
+    const asp=W/H, tegak=asp<1, cp=Math.min(1,s.v/45), u=A1.userData; let P, T, fov;
     if (kameraM==='samping') { P=new THREE.Vector3(x+1+cp*.6,1.05,4.72); T=new THREE.Vector3(x+1+cp*.6,.78,0); fov=tegak?60:46; }
     else if (kameraM==='stang') { P=new THREE.Vector3(x+.52,1.22+(s.w||0)*.5,1.3); T=new THREE.Vector3(x+9,.75+(s.w||0)*3,.9); fov=(tegak?74:62)+cp*14; }
     else { const j=1+cp*.35; P=new THREE.Vector3(x-(tegak?2.7:2.5)*j,1.62+cp*.1,1.3+(tegak?1.55:1.7)); T=new THREE.Vector3(x+2.1+cp*1.6,tegak?.62:.7,tegak?-.12:-.05); fov=(tegak?58:44)+cp*15; }
