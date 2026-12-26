@@ -1,6 +1,6 @@
 // Menyimpan seluruh game supaya bisa dimainkan tanpa internet.
 // Ganti VERSI setiap mengubah isi www/, supaya HP mengambil berkas yang baru.
-const VERSI = 'rtm-449fa2fa9a';
+const VERSI = 'rtm-b5d8aa0ff2';
 const BERKAS = [
   "./",
   "css/font.css",
@@ -8,6 +8,9 @@ const BERKAS = [
   "css/wadah.css",
   "font/barlow-500.woff2",
   "font/barlow-700.woff2",
+  "font/bc-700.woff2",
+  "font/bc-700i.woff2",
+  "font/bc-800i.woff2",
   "font/changa-one.woff2",
   "gambar/trek-basah.jpg",
   "gambar/trek-kampung.jpg",
@@ -20,6 +23,7 @@ const BERKAS = [
   "ikon/ikon-maskable-512.png",
   "index.html",
   "js/derau.js",
+  "js/efek.js",
   "js/eksplor.js",
   "js/gahar3d.js",
   "js/gambar.js",
