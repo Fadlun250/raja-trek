@@ -65,7 +65,7 @@ const Matik3D = (() => {
   const SLOT = {
     gembul:{siluet:'dekrata', wb:128, ubah:{hias:[{di:'badan',m:'plastik',p:[[-6,36,34.4],[14,31,25.4],[34,26,14],[50,22,6.4],[58,20,5.4]]},{di:'badan',m:'aks',p:[[-28,45.6,43.4],[-6,42.6,39.6],[16,39.4,36.6],[34,37.4,35.8]]},{di:'tameng',m:'aks',p:[[95,30,24],[101,35,28],[107,38.6,34]]}]}},
     lincah:{siluet:'sporty', wb:127.5}, bongsor:{siluet:'maxi', wb:145, ubah:{hias:[{di:'badan',m:'plastik',p:[[-24,42,40.6],[-4,35,31],[18,28,20],[38,23,11.6],[52,20,8]]},{di:'sisi',m:'plastik',p:[[42,2,-2],[64,3,-4.6],[88,5,-4.2],[104,10,1]]},{di:'sisi',m:'aks',p:[[52,8.6,7.6],[72,8.6,6.4],[92,12.6,9.4],[106,18,15.4]]}]}},
-    tajam_160:{siluet:'tajam'}, gesit_125:{siluet:'gesit'},
+    gesit_125:{siluet:'gesit'},
     klasik:{siluet:'dekrata', wb:129, label:'Matic dek rata, gaya retro', bulat:[104,71,9.2], ubah:{tameng:{nf:2, sh:.32}, badan:{nb:2.1, nt:2.4, sh:.58}, jok:{nt:3.2}}, lebar:1.05}
   };
   const label = id => SLOT[id] ? SLOT[id].label || SILUET[SLOT[id].siluet].label : '';

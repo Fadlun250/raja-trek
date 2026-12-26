@@ -147,9 +147,9 @@ const Motor3D = (() => {
   // g sama dengan gambar 2D. Hasil: Group dengan userData {depan, belakang, goyang, orang}
   function semburan(ujung) { const api=new THREE.Group(); { const f=(r,l,c,o)=>{const q=new THREE.Mesh(new THREE.ConeGeometry(r*C,l*C,14,1,true).rotateZ(Math.PI/2).translate(-l/2*C,0,0),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));api.add(q)}; f(4,44,'#2f8cff',.75); f(2.3,24,'#d8f3ff',.95); } api.position.copy(V(...ujung)); api.rotation.z=-.25; api.visible=false; return api; }
   function jadiHantu(luar) { luar.traverse(o=>{ if (o.isMesh) { o.material=o.material.clone(); o.material.transparent=true; o.material.opacity=.32; o.material.depthWrite=false; o.castShadow=false; } }); }
-  // bentuk tiap motor ada di gahar3d.js (Gahar 160), matik3d.js (matic lain), dan rangka3d.js (bebek, trail, sport)
+  // bentuk tiap motor ada di tajam3d.js (Tajam 160), gahar3d.js (Gahar 160), matik3d.js (matic lain), dan rangka3d.js (bebek, trail, sport)
   // model3d.js menggantinya dengan ./models/<motor_id>.glb bila berkasnya ada. opsi.kecil = gambar daftar, tidak memicu unduhan
-  const pembuat=id=>[Gahar3D,Matik3D].find(q=>q.bisa(id))||Rangka3D, prosedural=(g,opsi)=>pembuat(g.jenis).buat(g,opsi);
+  const pembuat=id=>[Tajam3D,Gahar3D,Matik3D].find(q=>q.bisa(id))||Rangka3D, prosedural=(g,opsi)=>pembuat(g.jenis).buat(g,opsi);
   function buat(g, opsi={}) { const id=MOTOR[g.jenis]?g.jenis:'cempreng'; if (!opsi.kecil) Model3D.minta(id); let o=null; if (Model3D.ada(id)) try { o=Model3D.buat({...g,jenis:id},opsi); } catch(e) { Model3D.gagalkan(id,e); } o=o||prosedural(g,opsi); o.userData.jenis=id; return o; }
   const geoBersama=()=>new Set(simpan.values());
   const label=id=>pembuat(id).label(id);
