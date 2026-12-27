@@ -191,11 +191,12 @@ function motorRebah(c, g, O) {
   mesin(c,m); knalpot(c,m,lv);
   if (g.turbo==='ya'&&cvt) { bulat(c,34,-19,5.6,'#aeb2b8'); bulat(c,34,-19,2.6,'#4d5057'); }
   if (O.semburan) { poli(c,[[-40,-10],[-66-Math.random()*26,-16],[-39,-4]],'#5fc8ff'); poli(c,[[-40,-9],[-52-Math.random()*10,-12],[-39,-5.4]],'#fff'); }
-  const y=cvt?0:tidur?-1:-5; garis(c,[cvt||tidur?[107,-31]:[44,-37],[88,-27+y],[50,-28+y],[8,-32+y],[-36,-39+y]].filter((_,i)=>i!==1||cvt||tidur),rk,3.4);
-  isi(c,`M56 ${-29+y}L48 ${-33+y}L24 ${-35+y}L0 ${-37.4+y}L-22 ${-41+y}L-28 ${-48+y}L-37 ${-48+y}L-38 ${-41+y}L0 ${-33+y}Z`,g.jok); isi(c,`M-40 ${-43+y}h4v4h-4z`,'#ff2a2a');
+  const y=cvt?0:tidur?-1:-5; garis(c,[cvt||tidur?[107,-31]:[44,-37],[88,-27+y],[50,-28+y],[8,-32+y],[-29,-37.6+y]].filter((_,i)=>i!==1||cvt||tidur),rk,3.4);
+  isi(c,`M31 ${-30+y}L25 ${-34+y}L12 ${-35.6+y}L-4 ${-38+y}L-14 ${-40+y}L-18 ${-45.6+y}L-27 ${-47+y}L-31 ${-43+y}L-27 ${-37.6+y}L0 ${-33.6+y}Z`,g.jok); isi(c,`M-33 ${-43.6+y}h3v3.4h-3z`,'#ff2a2a');
   isi(c,`M${kep[0]-4} ${kep[1]-11}L${kep[0]+8} ${kep[1]-13}L${kep[0]+15} ${kep[1]-8}L${kep[0]+12} ${kep[1]-1}L${kep[0]-3} ${kep[1]-2}Z`,g.aksen);
-  const st=[kep[0]-11,kep[1]+1]; garis(c,[[st[0]+10,st[1]],[st[0]-3,st[1]+1.4]],'#121315',4.4); garis(c,[[cvt?0:8,-13],[cvt?10:18,-13]],'#1a1b1e',3);
-  if (O.orang) orang(c,g,{pg:[4,-45+y],kk:[cvt?6:14,-11]},st);
+  if (cvt) { garis(c,[[66,-10],[64,-22]],'#aeb2b8',5); if (g.turbo!=='ya') isi(c,'M61-22L66-22L68-30L57-30Z','#c98f1c'); } // throttle body downdraft
+  const st=[kep[0]-5,kep[1]+4.5]; garis(c,[[st[0]+4,st[1]],[st[0]-5,st[1]+1.4]],'#121315',4.4); garis(c,[[cvt?13:17,-15],[24,-30+y]],rk,2); garis(c,[[cvt?8:12,-15],[cvt?19:23,-15]],'#1a1b1e',3);
+  if (O.orang) orang(c,g,{pg:[2,-46+y],kk:[cvt?8:12,-14]},st);
   c.restore();
 }
 function motor(c, g, o) {

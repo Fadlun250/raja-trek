@@ -3,11 +3,11 @@
 // Koordinat pipa dalam cm: x ke depan dari as roda belakang, y ke bawah. Irisan jok memakai y ke atas.
 const Rebah3D = (() => {
   const LABEL = 'Rangka rebah drag';
-  // rel = jalur pipa jok, turun = pipa utama dari kepala setang, gantung = pipa penyangga kiri-kanan
+  // jokD = ujung depan jok, kaki = letak injakan, rel = jalur pipa jok, turun = pipa utama dari kepala setang, gantung = pipa penyangga kiri-kanan
   const POLA = {
-    cvt:   {wb:139, kep:[113,-45], rel:[[108,-31],[88,-27],[50,-28],[8,-32],[-36,-39]], turun:[[115.5,-39],[107,-24],[98,-8],[87,4],[72,7.5],[59,3]], gantung:[[[59,3],[46,-28]],[[72,7],[56,-28]],[[46,-28],[34,-19]]], jok:0},
-    tidur: {wb:136, kep:[110,-47], rel:[[105,-33],[86,-29],[50,-29],[8,-33],[-36,-40]], turun:[[112.5,-41],[104,-30],[88,-27],[66,-25],[46,-16],[40,0]], gantung:[[[62,-27],[60,-13]],[[40,-4],[18,-31]]], jok:1},
-    tegak: {wb:139, kep:[112,-52], rel:[[107,-43],[92,-54],[66,-52],[44,-37],[8,-37],[-36,-43]], turun:[[115,-45],[104,-20],[94,4],[80,12],[52,11.5],[38,4]], gantung:[[[38,4],[42,-36]],[[38,-8],[10,-36]]], jok:5}
+    cvt:   {wb:139, kep:[113,-45], rel:[[108,-31],[88,-27],[50,-28],[8,-32],[-29,-37.6]], turun:[[115.5,-39],[107,-24],[98,-8],[87,4],[72,7.5],[59,3]], gantung:[[[59,3],[46,-28]],[[72,7],[56,-28]]], jok:0, jokD:31, kaki:[13,-16]},
+    tidur: {wb:136, kep:[110,-47], rel:[[105,-33],[86,-29],[50,-29],[8,-33],[-29,-38.6]], turun:[[112.5,-41],[104,-30],[88,-27],[66,-25],[46,-16],[40,0]], gantung:[[[62,-27],[60,-13]],[[40,-4],[18,-31]]], jok:1, jokD:33, kaki:[17,-13]},
+    tegak: {wb:139, kep:[112,-52], rel:[[107,-43],[92,-54],[66,-52],[44,-37],[8,-37],[-29,-41.8]], turun:[[115,-45],[104,-20],[94,4],[80,12],[52,11.5],[38,4]], gantung:[[[38,4],[42,-36]],[[38,-8],[10,-36]]], jok:5, jokD:38, kaki:[17,-14]}
   };
   function buat(g, opsi={}) {
     const {C,V,pipa,batang,gabung,panel,bahan,cat,knalpot,pengendara,racik,remBelakang,garpuModif,adaTabung,tabungShock,semburan,jadiHantu,ringkas} = Motor3D.alat, {badanX,rapat} = Matik3D.alat;
@@ -42,19 +42,19 @@ const Rebah3D = (() => {
     const titik=L=>[0,1].map(i=>L[0][i]+(L[1][i]-L[0][i])*(jm==='tegak'?.45:.9));
     pas(panel(`M${pt(.76).map((v,i)=>v-(i?0:2)).join(' ')}L${titik(P.rel).join(' ')}L${titik(P.turun).join(' ')}Z`.replace(/ -/g,'-'),.8,'',.4),rk,'deckOrSpine'); // pelat penguat di leher
 
-    // jok tipis memanjang, dan bantalan penahan pinggul di ujung belakang
-    const q=P.jok; pas(badanX({nb:5,nt:3,sh:.5,i:[[56,28.6+q,30.8+q,4],[48,29+q,33+q,8.2],[24,30.6+q,35+q,9.4],[0,33+q,37.4+q,9.6],[-20,36+q,40.4+q,8.8],[-34,38+q,42+q,6.4]]}),kulit,'seat'); pas(badanX({nb:4,nt:2.4,sh:.45,i:[[-21,39+q,42+q,6],[-27,39.6+q,47+q,7.8],[-35,40.4+q,48+q,7],[-39,42+q,45+q,4]]}),kulit,'seat');
+    // jok satu orang: bantalan tipis sepanjang pinggul dan paha, ditutup penahan pinggul. Rel di depannya dibiarkan terbuka
+    const q=P.jok, jd=P.jokD; pas(badanX({nb:5,nt:3,sh:.5,i:[[jd,29.8+q,31.4+q,3.6],[jd-6,30+q,33.6+q,7.6],[jd-18,31.2+q,35.4+q,9],[jd-34,33.4+q,37.6+q,9.2],[-14,35.6+q,39.6+q,8.4],[-27,37.4+q,40.6+q,6]]}),kulit,'seat'); pas(badanX({nb:4,nt:2.4,sh:.45,i:[[-13,38+q,40.6+q,5.6],[-18,38.4+q,45.4+q,7.6],[-26,39+q,46.8+q,7],[-31,40.4+q,44.4+q,4.2]]}),kulit,'seat');
 
     // lampu LED kecil supaya tetap terlihat di trek gelap
-    pas(new THREE.BoxGeometry(1.4*C,2*C,7*C).translate(-39.6*C,(41+q)*C,0),'merah','seat'); pas(new THREE.BoxGeometry(1.6*C,2.4*C,8*C).translate((pt(.9)[0]+4.4)*C,-pt(.9)[1]*C,0),'led','kemudi');
+    pas(new THREE.BoxGeometry(1.4*C,2*C,7*C).translate(-31.6*C,(41.6+q)*C,0),'merah','seat'); pas(new THREE.BoxGeometry(1.6*C,2.4*C,8*C).translate((pt(.9)[0]+4.4)*C,-pt(.9)[1]*C,0),'led','kemudi');
     // tangki kecil di depan kepala setang, kabel, dan setang jepit
     const tx=kep[0]+5, ty=kep[1]-7; pas(panel(`M${tx-9} ${ty-4}L${tx+3} ${ty-6}L${tx+10} ${ty-1}L${tx+7} ${ty+6}L${tx-8} ${ty+5}Z`.replace(/ -/g,'-'),7.4,'',1.6),X.pakai('warnaTangki',aks),'kemudi'); pas(new THREE.CylinderGeometry(2.2*C,2.4*C,1.6*C,rapat(18)).rotateZ(-.16).translate((tx-1)*C,-(ty-6.4)*C,0),'alu','kemudi');
-    const st=[kep[0]-11,kep[1]+1], S=27; for (const s of [-1,1]) { pas(batang([kep[0]-.6,kep[1]+1.4,s*zg],[st[0]+4,st[1],s*15],1.5,1.2,rapat(12)),'aluGelap','kemudi'); pas(batang([st[0]+4.4,st[1],s*13],[st[0]-1,st[1]+1,s*(S+3)],1.15,1.15,rapat(12)),'besi','kemudi'); pas(batang([st[0]+2,st[1]+.4,s*17],[st[0]-1.4,st[1]+1.1,s*(S+4)],1.9,2,rapat(16)),X.grip,'kemudi'); if (s>0||!cvt) pas(pipa([[st[0]+6,st[1]+1,s*14],[st[0]+8,st[1]+1.6,s*20],[st[0]+4,st[1]+2.4,s*(S+3)]],.55,rapat(14),6),X.handel,'kemudi'); }
+    const st=[kep[0]-5,kep[1]+4.5], S=28; for (const s of [-1,1]) { pas(sil(...pt(.93),s*zg,3.1,3,20),'aluGelap','kemudi'); pas(batang([...pt(.93),s*(zg+.6)],[st[0]+3.2,st[1],s*13],1.7,1.3,rapat(12)),'aluGelap','kemudi'); // jepitan melingkari tabung garpu
+      pas(batang([st[0]+3.4,st[1]-.1,s*11.6],[st[0]-2.2,st[1]+1.2,s*(S+5)],1.15,1.15,rapat(12)),'besi','kemudi'); pas(batang([st[0]+.6,st[1]+.5,s*21],[st[0]-2.1,st[1]+1.2,s*(S+5.4)],1.75,1.85,rapat(16)),X.grip,'kemudi'); pas(gabung([sil(st[0]+.8,st[1]+.5,s*20.6,2.5,.6),sil(st[0]-2.2,st[1]+1.2,s*(S+5.8),2.2,.8)]),'karet','kemudi');
+      pas(new THREE.BoxGeometry(4*C,2.4*C,3.6*C).translate((st[0]+3.4)*C,-(st[1]+.6)*C,s*17.4*C),'aluGelap','kemudi'); pas(pipa([[st[0]+5.4,st[1]+1,s*17],[st[0]+7.6,st[1]+1.6,s*22],[st[0]+5.2,st[1]+2.4,s*(S+4)]],.55,rapat(14),6),X.handel,'kemudi'); }
     pas(new THREE.CylinderGeometry(3.6*C,3.6*C,2.4*C,rapat(24)).rotateZ(1).translate((kep[0]-5)*C,-(kep[1]-4)*C,0),'plastik','kemudi'); pas(new THREE.CylinderGeometry(3*C,3*C,.3*C,rapat(24)).translate(0,1.4*C,0).rotateZ(1).translate((kep[0]-5)*C,-(kep[1]-4)*C,0),'layar','kemudi'); // takometer
     pas(pipa([[st[0]+5,st[1]+1.4,14],[kep[0]+4,kep[1]+4,10],[...pt(.6),9.6],[WB-9,-14,7]],.36,rapat(28),5),'karet','kemudi');
     const jalur=jm==='tegak'?[[kep[0]-5,kep[1]+3,-5],[98,-46,-6.4],[74,-47,-9]]:[[kep[0]-5,kep[1]+3,-5],[102,-24,-5],[84,-20,-6],[62,-12,-7]]; pas(pipa(jalur,.36,rapat(24),5),'karet','deckOrSpine');
-    pas(new THREE.BoxGeometry(11*C,6*C,7*C).translate(26*C,(25+q)*C,0),'besi','deckOrSpine'); pas(gabung([[23,-1],[29,1]].map(([x])=>sil(x,-28.6-q,0,.8,3,10).rotateX(0))),'emas','deckOrSpine'); // aki dan kutubnya
-
     // mesin
     let ujung; const turbo=(ke,x,y,z,mx=bahan)=>{ const n=rapat(26); pas(gabung([new THREE.TorusGeometry(3.6*C,1.7*C,rapat(9),n).translate(x*C,-y*C,z*C),sil(x,y,z,2.6,5.4),sil(x,y,z+4.4,3.2,2.6)]),'alu',ke); pas(gabung([new THREE.TorusGeometry(3.2*C,1.6*C,rapat(9),n).translate(x*C,-y*C,(z-6)*C),sil(x,y,z-6,2.4,3)]),'leher',ke); };
     if (cvt) {
@@ -66,9 +66,14 @@ const Rebah3D = (() => {
       pas(gabung(Array.from({length:12},(_,i)=>{const d=i<6, a=i%6*Math.PI/3; return sil((d?41:5)+Math.cos(a)*5.4,(d?-4:-3)+Math.sin(a)*5.4,-15.6,.5,.8,6);})),'krom','swingarmOrCvtCase');
       mz(panel("M24-13L52-16L57 0L28 5Z",6.4),'aluGelap').position.z=3*C; mz(sil(43,-4,10.4,7.2,2.6,30),'aluGelap'); mz(gabung(Array.from({length:12},(_,i)=>new THREE.BoxGeometry(4.6*C,.5*C,.6*C).translate(3.6*C,0,0).rotateZ(i*Math.PI/6).translate(43*C,4*C,11.9*C))),'alu');
       mz(gabung(Array.from({length:9},(_,i)=>new THREE.CylinderGeometry(6.6*C,6.6*C,.7*C,rapat(18)).rotateZ(Math.PI/2).translate((54+i*1.7)*C,6*C,1*C))),'alu'); mz(new THREE.CylinderGeometry(5.6*C,6.2*C,5*C,rapat(18)).rotateZ(-Math.PI/2).translate(71.6*C,6*C,1*C),'aluGelap'); mz(batang([0,0,-11],[0,0,12],1.5),'krom');
-      // karburator besar dengan corong terbuka di atas silinder
-      pas(pipa([[62,-12,1],[59,-19,0],[51,-22,0]],2,rapat(14),rapat(10)),'karet','swingarmOrCvtCase'); pas(batang([51,-22,0],[43,-22.6,0],2.9,2.9,rapat(16)),'alu','swingarmOrCvtCase'); pas(batang([43,-22.6,0],[37.6,-23,0],2.6,4.2,rapat(18)),X.pakai('warnaTabung','emas'),'swingarmOrCvtCase'); pas(batang([47,-20.6,0],[47,-15.4,0],2.4,2,rapat(12)),'aluGelap','swingarmOrCvtCase');
-      if (g.turbo==='ya') { turbo('swingarmOrCvtCase',34,-19,10); pas(pipa([[38,-20,10],[48,-26,9],[53,-25,4],[52,-22,0]],1.5,rapat(20),rapat(9)),'alu','swingarmOrCvtCase'); pas(pipa([[60,0,5],[56,-9,10],[44,-15,8],[36,-18,5]],1.4,rapat(20),rapat(8)),'leher','swingarmOrCvtCase'); }
+      // throttle body downdraft: tegak lurus di atas head, menghirup langsung dari celah rel tanpa boks filter
+      const sw='swingarmOrCvtCase', kr=X.pakai('warnaTabung','emas'), tb=(a,b,j,k=j,m='alu',n=20)=>pas(batang(a,b,j,k,rapat(n)),m,sw);
+      tb([66.4,-10.5,1],[65.4,-15,1],2.5,2.9,'aluGelap'); tb([65.4,-14.6,1],[65,-16.6,1],3.5,3.5,'karet'); tb([65,-16.4,1],[63.8,-22.6,1],3.1,3.1); pas(gabung([sil(64.4,-19.4,1,.6,11,10),sil(64.4,-19.4,6.6,1.9,1.4,16)]),'krom',sw); // poros kupu-kupu dan puli gas
+      tb([69.6,-20.4,1],[66.4,-16.4,1],1,1.2,'merah',10); pas(batang([70.2,-21,-4.6],[70.2,-21,6.6],.9,.9,rapat(10)),kr,sw); pas(pipa([[70.2,-21,-4.6],[66,-17,-8],[56,-14,-9],[44,-17,-8]],.45,rapat(18),6),'karet',sw); // injektor, rel bensin, selang
+      if (g.turbo==='ya') { // rumah keong di kanan mesin, pipa tekan masuk ke tutup throttle body
+        tb([63.8,-22.4,1],[63.2,-25.8,1],3.3,3.9); pas(new THREE.SphereGeometry(3.9*C,rapat(18),rapat(10),0,Math.PI*2,0,Math.PI/2).scale(1,.5,1).translate(63.2*C,25.8*C,1*C),'alu',sw); turbo(sw,46,-20,12.4);
+        pas(pipa([[49.4,-21.6,12.6],[56,-24.4,12],[61,-24.6,7],[63.2,-24.4,3.4]],1.7,rapat(22),rapat(10)),'alu',sw); pas(pipa([[68,-1,5],[69,5,9],[62,4,13],[52,-8,12],[47,-17,8]],1.5,rapat(28),rapat(9)),'leher',sw); pas(gabung([sil(56,-24.4,12,0.01,.01,3),batang([54.6,-23.9,12.2],[55.8,-24.3,12],2.1,2.1,rapat(12)),batang([61.8,-24.5,5.6],[62.6,-24.5,4.4],2.1,2.1,rapat(12))]),'karet',sw);
+      } else { pas(pipa([[69,-.6,3],[70.6,6,4.6],[64,9,6],[54,4.4,6.4],[50,5.4,6.8]],2,rapat(24),rapat(10)),X.knalpot(lv>3?'leher':lv>1?'krom':'besi'),sw); tb([63.8,-22.4,1],[63,-26.6,1],2.9,3.1,kr); tb([63,-26.4,1],[62.2,-30.6,1],3.1,5,kr,24); tb([62.24,-30.3,1],[62.2,-30.5,1],3.6,3.6,'karet'); }
       for (const s of [-1,1]) { const a=[59,3], b=[52-Math.max(0,-A[0]),-7], z=s*8.6; pas(batang([...a,z],[...b,z],1.7,1.7,10),'krom','deckOrSpine'); pas(gabung([a,b].map(e=>sil(...e,z,2.3,2.2,14))),'aluGelap','deckOrSpine'); }
       const u0=knalpot((geo,mat)=>pas(geo,X.knalpot(mat),'exhaust'),id,Math.max(2,lv),g); ujung=[u0[0]+A[0],u0[1]+A[1],u0[2]];
     } else {
@@ -79,12 +84,15 @@ const Rebah3D = (() => {
     // sokbreker pendek: nyaris kaku, hanya meredam
     for (const z of cvt?[-11.5]:[-10.6,10.6]) { const a=[A[0]+2,A[1]-6], b=sbA, T=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,z], L=[], N=rapat(70); pas(batang(T(0),T(1),1.2),'krom','rearShock'); pas(batang(T(0),T(.5),1.9),'besi','rearShock'); for (let i=0;i<=N;i++) { const w=i/N*Math.PI*12, p=T(.36+i/N*.54); L.push([p[0]+Math.cos(w)*2.9,p[1],z+Math.sin(w)*2.9]); } pas(pipa(L,.6+kk.keras*.04,rapat(110),6),pegas,'rearShock'); pas(batang(T(.9),T(.96),3.6,3.6,rapat(16)),'alu','rearShock'); if (adaTabung(g)) tabungShock(pas,T,X,-7); pas(batang([...b,z],[...b,Math.sign(z)*zr],1.2,1.2,8),'krom','deckOrSpine'); }
 
-    // pijakan mundur di dekat as belakang
-    const kaki=cvt?[4,-13]:[12,-14]; for (const s of [-1,1]) { pas(batang([26,-31-q*.8,s*zr],[kaki[0],kaki[1],s*(cvt?17:12)],1,1,8),rk,'deckOrSpine'); pas(batang([...kaki,s*(cvt?16:11)],[...kaki,s*24],1.2,1.2,rapat(10)),'karet','deckOrSpine'); }
+    // injakan mundur: braket segitiga dari rel, batang injakan berulir, dan pelindung tumit. Letaknya tepat di bawah telapak
+    const [kx,ky]=P.kaki, zk=cvt?17:12.6; for (const s of [-1,1]) { pas(gabung([[26,-30-q],[2,-32.4-q*.9]].map(([x,y])=>batang([x,y,s*zr],[kx+(x>9?1.6:-1.6),ky,s*(zk-.6)],1,1,rapat(9)))),rk,'deckOrSpine'); pas(batang([kx-2.4,ky,s*(zk-.6)],[kx+2.4,ky,s*(zk-.6)],1.9,1.9,rapat(12)),'aluGelap','deckOrSpine');
+      pas(batang([kx,ky,s*(zk-1.6)],[kx,ky,s*(zk+9.4)],1.15,1.15,rapat(12)),'alu','deckOrSpine'); pas(gabung([1.6,3.4,5.2,7,8.8].map(z=>sil(kx,ky,s*(zk+z),1.45,.7,12))),'aluGelap','deckOrSpine');
+      pas(panel(`M${kx-9} ${ky-9}L${kx-3} ${ky-10}L${kx+1} ${ky-2}L${kx-5} ${ky-1}Z`,.5,'',.4),'aluGelap','deckOrSpine').position.z=s*(zk+.2)*C;
+      if (!cvt||s>0) pas(gabung([batang([kx,ky+1,s*(zk+1)],[kx+13,ky+2.6,s*(zk+1.6)],.7,.6,8),batang([kx+13,ky+2.6,s*(zk+1)],[kx+13,ky+2.6,s*(zk+5)],.9,.9,8)]),'alu','deckOrSpine'); }
 
     if (g.neon&&g.neon!=='mati') { const n=new THREE.Mesh(new THREE.PlaneGeometry(2.1,1.3),new THREE.MeshBasicMaterial({color:g.neon,map:Motor3D.glow(),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false})); n.rotation.x=-Math.PI/2; n.position.set(LP/2*C,.012,0); luar.add(n); }
     for (const n in rig) ringkas(rig[n]);
-    let org=null; if (opsi.orang) { org=pengendara(g,{pg:[4,-45-q],kk:[kaki[0]+2,kaki[1]+3],wb:WB},st,cvt?14:12); org.name='rider'; badan.add(org); }
+    let org=null; if (opsi.orang) { { const zt=S+1; org=pengendara(g,{pg:[1,-46-q],kk:[kx-7,ky+.2],wb:WB,bahu:[58,-66-q*.6],genggam:[st[0]-1.1,st[1]+.9,zt]},st,zk-1.4); } org.name='rider'; badan.add(org); }
     const api=semburan(ujung); badan.add(api); if (opsi.hantu) jadiHantu(luar);
     Object.assign(luar.userData,{depan:dp,belakang:bl,poros,badan,orang:org,api,lampu:V(pt(.9)[0]+5,pt(.9)[1]),r:r*C,rd:r*C,wb:LP*C,buang,rig,siluet:'rebah',label:LABEL,mata:org?org.userData.kepala.position.clone():null});
     return luar;

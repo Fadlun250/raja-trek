@@ -102,9 +102,11 @@ const Motor3D = (() => {
     if (lv<2) { const g=new THREE.BoxGeometry(30*C,5.2*C,.9*C); g.rotateZ(-ar*-1*-1); g.rotateZ(0); const o=ut(28); g.translate(o[0]*C,-o[1]*C,(z+t)*C); tambah(g,'alu'); } else for (const k of [12,p-3]) tambah(batang(ut(k),ut(k+1.6),t*1.06,t*1.06,28),'besi');
     const u=ut(p+5); return u;
   }
+  // kepalan yang melingkari grip: empat jari di depan, punggung tangan di belakang, jempol di bawah. Titik nol = sumbu grip
+  const kepalan=s=>gabung([-3.3,-1.1,1.1,3.3].flatMap(z=>[kapsul([1.6,-2.6,z],[3.1,-.2,z],1.25),kapsul([3.1,-.2,z],[1.2,2.4,z],1.15)]).concat([kapsul([-2.6,-1.8,-2.6],[-2.6,-1.8,2.6],2.5),kapsul([-.4,-2.6,-2.8],[-.4,-2.6,2.8],1.5),kapsul([-1.6,1.6,-s*3.4],[1.4,2.8,-s*5],1.2)]));
   function pengendara(g, K, st, T) {
     const G=new THREE.Group(), M=(geo,m)=>{const o=new THREE.Mesh(geo,typeof m==='string'?bahan(m):m);o.castShadow=true;G.add(o);return o};
-    const baju=new THREE.MeshStandardMaterial({color:g.baju,roughness:.72}), helm=cat(g.helm), pg=K.pg, bh=[(pg[0]+st[0])/2+11,Math.min(pg[1],st[1])-22], kp=[bh[0]+15,bh[1]-13];
+    const baju=new THREE.MeshStandardMaterial({color:g.baju,roughness:.72}), helm=cat(g.helm), pg=K.pg, bh=K.bahu||[(pg[0]+st[0])/2+11,Math.min(pg[1],st[1])-22], kp=[bh[0]+15,bh[1]-13];
     const kk=[K.kk[0]+1,K.kk[1]-4], dx=kk[0]-pg[0], dy=kk[1]-pg[1], D=Math.min(76,Math.hypot(dx,dy)), h=Math.sqrt(Math.max(0,1600-(D/2)**2)), lt=[(pg[0]+kk[0])/2+dy*h/D,(pg[1]+kk[1])/2-dx*h/D];
     // badan: beberapa irisan lonjong
     const n=9, geo=new THREE.CylinderGeometry(1,1,1,22,n), pos=geo.attributes.position, ar=new THREE.Vector3(bh[0]-pg[0],-(bh[1]-pg[1]),0), pj=ar.length(); ar.normalize(); const tg=new THREE.Vector3(ar.y,-ar.x,0);
@@ -117,8 +119,8 @@ const Motor3D = (() => {
     for (const s of [-1,1]) { const zl=T+4;
       const a=P3(pg[0],pg[1]+1,s*8), lu=P3(lt[0],lt[1],s*(zl+3)), tp=P3(kk[0]-3,kk[1]-2,s*(zl+2)), l1=.425, l2=.425, paha=M(tl(l1,7.6),'celana'), betis=M(tl(l2,5.4),'celana');
       const sp=new THREE.CapsuleGeometry(3.8*C,14*C,6,12); sp.rotateZ(Math.PI/2); sp.scale(1,.85,1); tubuh.kaki.push({s,paha,betis,sepatu:M(sp,'sepatu'),tapak:tp,l1,l2,tekuk:lu.clone().sub(a.clone().add(tp).multiplyScalar(.5))});
-      const b=P3(bh[0]+1,bh[1]+4,s*17), tn=P3(st[0]-1,st[1]-2,s*27), sk=P3((bh[0]+st[0])/2-7,(bh[1]+st[1]+2)/2+7,s*29), n1=b.distanceTo(sk)*1.07, n2=sk.distanceTo(tn)*1.07;
-      tubuh.lengan.push({s,atas:M(tl(n1,5),baju),bawah:M(tl(n2,3.9),baju),sarung:M(new THREE.SphereGeometry(4.6*C,14,12).scale(1.1,1,1.25),'sarung'),bahu:b,tangan:tn,l1:n1,l2:n2,tekuk:sk.clone().sub(b.clone().add(tn).multiplyScalar(.5))}); }
+      const b=P3(bh[0]+1,bh[1]+4,s*17), tn=K.genggam?P3(K.genggam[0],K.genggam[1],s*K.genggam[2]):P3(st[0]-1,st[1]-2,s*27), sk=P3((bh[0]+st[0])/2-7,(bh[1]+st[1]+2)/2+7,s*29), n1=b.distanceTo(sk)*1.07, n2=sk.distanceTo(tn)*1.07;
+      tubuh.lengan.push({s,atas:M(tl(n1,5),baju),bawah:M(tl(n2,3.9),baju),sarung:M(K.genggam?kepalan(s):new THREE.SphereGeometry(4.6*C,14,12).scale(1.1,1,1.25),'sarung'),bahu:b,tangan:tn,l1:n1,l2:n2,tekuk:sk.clone().sub(b.clone().add(tn).multiplyScalar(.5))}); }
     const leher=M(kapsul([bh[0]+5,bh[1]-2,0],[kp[0]-3,kp[1]+7,0],5),'kulit'); G.remove(leher); leher.position.copy(O).negate(); pinggul.add(leher);
     const kepala=new THREE.Group(); kepala.position.copy(V(kp[0],kp[1])).sub(O);
     const H=(geo,m)=>{const o=new THREE.Mesh(geo,typeof m==='string'?bahan(m):m);o.castShadow=true;kepala.add(o)};
