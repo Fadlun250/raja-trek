@@ -42,11 +42,11 @@ const Rebah3D = (() => {
     const titik=L=>[0,1].map(i=>L[0][i]+(L[1][i]-L[0][i])*(jm==='tegak'?.45:.9));
     pas(panel(`M${pt(.76).map((v,i)=>v-(i?0:2)).join(' ')}L${titik(P.rel).join(' ')}L${titik(P.turun).join(' ')}Z`.replace(/ -/g,'-'),.8,'',.4),rk,'deckOrSpine'); // pelat penguat di leher
 
-    // jok satu orang: bantalan tipis sepanjang pinggul dan paha, ditutup penahan pinggul. Rel di depannya dibiarkan terbuka
-    const q=P.jok, jd=P.jokD; pas(badanX({nb:5,nt:3,sh:.5,i:[[jd,29.8+q,31.4+q,3.6],[jd-6,30+q,33.6+q,7.6],[jd-18,31.2+q,35.4+q,9],[jd-34,33.4+q,37.6+q,9.2],[-14,35.6+q,39.6+q,8.4],[-27,37.4+q,40.6+q,6]]}),kulit,'seat'); pas(badanX({nb:4,nt:2.4,sh:.45,i:[[-13,38+q,40.6+q,5.6],[-18,38.4+q,45.4+q,7.6],[-26,39+q,46.8+q,7],[-31,40.4+q,44.4+q,4.2]]}),kulit,'seat');
+    // jok satu orang: bantalan tipis sepanjang pinggul dan paha, rata sampai ujung tanpa penahan pinggul. Rel di depannya dibiarkan terbuka
+    const q=P.jok, jd=P.jokD; pas(badanX({nb:5,nt:3,sh:.5,i:[[jd,29.8+q,31.4+q,3.6],[jd-6,30+q,33.6+q,7.6],[jd-18,31.2+q,35.4+q,9],[jd-34,33.4+q,37.6+q,9.2],[-14,35.6+q,39.4+q,8.4],[-24,36.9+q,40.4+q,7],[-29,37.8+q,39.8+q,4.4]]}),kulit,'seat');
 
     // lampu LED kecil supaya tetap terlihat di trek gelap
-    pas(new THREE.BoxGeometry(1.4*C,2*C,7*C).translate(-31.6*C,(41.6+q)*C,0),'merah','seat'); pas(new THREE.BoxGeometry(1.6*C,2.4*C,8*C).translate((pt(.9)[0]+4.4)*C,-pt(.9)[1]*C,0),'led','kemudi');
+    pas(new THREE.BoxGeometry(1.4*C,2*C,7*C).translate(-30.8*C,(37.8+q)*C,0),'merah','seat'); pas(new THREE.BoxGeometry(1.6*C,2.4*C,8*C).translate((pt(.9)[0]+4.4)*C,-pt(.9)[1]*C,0),'led','kemudi');
     // tangki kecil di depan kepala setang, kabel, dan setang jepit
     const tx=kep[0]+5, ty=kep[1]-7; pas(panel(`M${tx-9} ${ty-4}L${tx+3} ${ty-6}L${tx+10} ${ty-1}L${tx+7} ${ty+6}L${tx-8} ${ty+5}Z`.replace(/ -/g,'-'),7.4,'',1.6),X.pakai('warnaTangki',aks),'kemudi'); pas(new THREE.CylinderGeometry(2.2*C,2.4*C,1.6*C,rapat(18)).rotateZ(-.16).translate((tx-1)*C,-(ty-6.4)*C,0),'alu','kemudi');
     const st=[kep[0]-5,kep[1]+4.5], S=28; for (const s of [-1,1]) { pas(sil(...pt(.93),s*zg,3.1,3,20),'aluGelap','kemudi'); pas(batang([...pt(.93),s*(zg+.6)],[st[0]+3.2,st[1],s*13],1.7,1.3,rapat(12)),'aluGelap','kemudi'); // jepitan melingkari tabung garpu
