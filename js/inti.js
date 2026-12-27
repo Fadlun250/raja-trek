@@ -39,11 +39,14 @@ const BALAP = {
   // semua motor
   isap:  {nama:'Karburator besar dan head balap', cvt:'Throttle body downdraft dan head balap', dua:'Karburator besar dan membran balap', fi:'Throttle body besar dan head balap', ket:'Torsi naik 7%. Batas aman kompresi turun 0,2', harga:56000},
   // rangka drag: dipilih di bagian Rangka, bukan di daftar part balap
+  // khusus seru-seruan: hanya hidup di rangka rebah, punya kelas dan rekor sendiri supaya kelas lain tetap seimbang
+  fuel:  {rangka:1, nama:'Paket Top Fuel', ket:'Nitrometana, supercharger, slick lebar, dan palang anti-standing', harga:100000},
   rebah: {rangka:1, nama:'Rangka rebah', ket:'Rangka drag tanpa bodi dan tanpa suspensi belakang yang panjang mainnya', harga:48000}
 };
 const BALAP_BOS = ['kruk','titan','cepat','slick','aero']; // urutan part balap yang dipakai bos musim
 const balapUntuk = id => Object.keys(BALAP).filter(k => !BALAP[k].rangka && (!BALAP[k].matic || MOTOR[id].cvt) && (!BALAP[k].kopling || !MOTOR[id].cvt));
 const namaBalap = (k, id) => { const B = BALAP[k], M = MOTOR[id]; return (M.cvt && B.cvt) || (M.dua && B.dua) || (M.fi && B.fi) || B.nama; };
+const FUEL = {torsi:2.55, ban:1.65, tumpu:2.1, angin:.75, gir:.67, kg:6, kuat:1.4}; // pengali tenaga, cengkeraman, batas roda depan terangkat, hambatan udara, rasio gir, tambahan berat, dan kekuatan rangka
 const REBAH = {kg:16, kuat:1.55, angin:.8, tumpu:.9}; // kg yang hilang, kekuatan rangka, hambatan udara, dan pindah beban dibanding rangka pabrik
 const hargaBalap = (k, id) => Math.round(BALAP[k].harga*(.8 + MOTOR[id].harga/52000*.9)/500)*500;
 // nama ID panjang pada dokumen acuan. Simpanan tetap memakai ID pendek yang sudah ada
@@ -72,7 +75,7 @@ const LINTASAN = {
 };
 // ---------- mesin: piston (b) x langkah (s) dalam mm ----------
 const isiCc = (b, s) => Math.PI/4*b*b*s/1000;
-const KELAS = {k130:{nama:'130 cc', cc:130, hadiah:700}, k155:{nama:'155 cc', cc:156, hadiah:1100}, k200:{nama:'200 cc', cc:200, hadiah:1700}, k250:{nama:'250 cc', cc:251, hadiah:2600}, bebas:{nama:'Bebas', cc:Infinity, rakit:400, hadiah:3800}, pro:{nama:'Drag Pro', cc:Infinity, rakit:400, hadiah:9000}};
+const KELAS = {k130:{nama:'130 cc', cc:130, hadiah:700}, k155:{nama:'155 cc', cc:156, hadiah:1100}, k200:{nama:'200 cc', cc:200, hadiah:1700}, k250:{nama:'250 cc', cc:251, hadiah:2600}, bebas:{nama:'Bebas', cc:Infinity, rakit:400, hadiah:3800}, pro:{nama:'Drag Pro', cc:Infinity, rakit:400, hadiah:9000}, fuel:{nama:'Top Fuel', cc:Infinity, rakit:400, hadiah:15000}};
 const PISTON = [50,52,54,57,60,63,66,68,70,73,76,80], LANGKAH = [50,52,55,58,61,65,69,73,77,82];
 const hargaMesin = (id, jenis, mm) => Math.round((350 + Math.max(0, mm-MOTOR[id][jenis])*110)/50)*50;
 const ccKelas = (id, cc) => cc*(MOTOR[id].dua ? 1.3 : 1); // 2-tak dihitung 1,3 kali
@@ -107,34 +110,34 @@ function spek(id, lv, setel, jalan, o) {
   let T = cc*campur(k0, kM, t)*(s/b)**.55*(1 + (M.dua ? .045 : .028)*(cr-crDasar)), geser = 0;
   if (o.leher === 'step') { T *= 1.012; geser -= .022; } if (o.silenser === 'lepas') { T *= 1.01; geser += .024; }
   const suhu = o.suhu || 85; T *= 1 - .0014*Math.max(0, suhu-100);
-  const BL = o.balap || {}, WT = WATAK[id], turbo = M.cvt && BL.turbo ? .28 : 0, puli = !!(M.cvt && BL.puli), boks = !M.cvt && BL.boks, isap = !!BL.isap; if (BL.kruk) T *= 1.025; if (isap) T *= 1.07;
+  const BL = o.balap || {}, WT = WATAK[id], turbo = M.cvt && BL.turbo ? .28 : 0, puli = !!(M.cvt && BL.puli), boks = !M.cvt && BL.boks, isap = !!BL.isap, fuel = !!(rebah && BL.fuel); if (BL.kruk) T *= 1.025; if (fuel) T *= FUEL.torsi; if (isap) T *= 1.07;
   // batas putaran mengikuti kecepatan piston: langkah panjang = putaran lebih rendah
   const vp = campur(M.s*M.red, 58*12600, u), red = Math.min(13800, vp/s), tr = L('rangka')/5, wet = !!J.basah;
   const p = {id, T, cc, b, s, cr, crAman, dua:!!M.dua, suhu, pk: campur(M.pk, .78, u) - .10*(s/b-1) + geser, lebar: M.dua ? .7 : .8, red,
     // per klep lemah membuat klep mengambang sebelum batas putaran
     klep: M.dua ? 1e9 : campur(M.red*1.05, 13300, L('noken')/5), knock: Math.max(0, cr - crAman + Math.max(0, suhu-100)*.02),
-    m: campur(M.m, 80 + (M.m-88)*.12, tr) + 58 + Math.max(0, cc-150)*.03 - .6*L('knalpot') - (o.enteng||0) - B.massa - (BL.titan ? 3.5 : 0) + (turbo ? 3 : 0) - (rebah ? REBAH.kg - Math.min(REBAH.kg, o.buka || 0) : 0), r: M.r, turbo, rebah,
-    mu: (.92 + .045*L('ban')) * J.mu * (wet ? B.basah : B.kering) * WT.tapak * (BL.slick && !wet ? 1.025 : 1) * (1 - .04*(1 - (o.aus ?? 1))), kin: wet ? .85 : .96, peka: wet ? 2 : 1, licin: wet ? .45 : .22, pulih: wet ? 1.05 : 1.6,
+    m: campur(M.m, 80 + (M.m-88)*.12, tr) + 58 + Math.max(0, cc-150)*.03 - .6*L('knalpot') - (o.enteng||0) - B.massa - (BL.titan ? 3.5 : 0) + (turbo ? 3 : 0) - (rebah ? REBAH.kg - Math.min(REBAH.kg, o.buka || 0) : 0) + (fuel ? FUEL.kg : 0), r: M.r, turbo, rebah, fuel,
+    mu: (.92 + .045*L('ban')) * J.mu * (wet ? B.basah : B.kering) * WT.tapak * (BL.slick && !wet ? 1.025 : 1) * (fuel ? FUEL.ban : 1) * (1 - .04*(1 - (o.aus ?? 1))), kin: wet ? .85 : .96, peka: wet ? 2 : 1, licin: wet ? .45 : .22, pulih: wet ? 1.05 : 1.6,
     cap: T * (1 + turbo) * (1.5 + .12*L('kopling')) * (.42 + .58*(o.kampas ?? 1)), eff: (.84 + .018*L('rantai'))*(M.cvt ? 1 - .115*t : 1), oper: (.2 - .028*L('kopling'))*(BL.cepat ? .6 : 1)*(boks ? .7 : 1),
     nos: .6*L('nitro')*(o.nitro === 'basah' ? .72 : 1), jenisNos: o.nitro === 'basah' ? 'basah' : 'kering', dayaNos: cc*(o.nitro === 'basah' ? .1 : .07),
-    cda: (M.cda || .4) * (ceper ? .95 : 1) * (rebah ? REBAH.angin : 1 + .0075*Math.min(4, o.buka ?? o.enteng ?? 0)) * WT.angin * (BL.aero ? .93 : 1), gulir: B.gulir + kasar*(rebah ? 20 : 8)};
+    cda: (M.cda || .4) * (ceper ? .95 : 1) * (rebah ? REBAH.angin : 1 + .0075*Math.min(4, o.buka ?? o.enteng ?? 0)) * WT.angin * (BL.aero ? .93 : 1) * (fuel ? FUEL.angin : 1), gulir: B.gulir + kasar*(rebah ? 20 : 8)};
   // mesin lebih besar daripada kemampuan rangka: motor meliuk, ban sulit menggigit, tenaga terbuang. Rangka ringan juga menguatkan
-  p.kuat = Math.round(WT.kuat*(1 + .05*L('rangka'))*(rebah ? REBAH.kuat : 1)); p.liuk = o.kaku ? 0 : Math.max(0, ccKelas(id, cc)/p.kuat - 1);
+  p.kuat = Math.round(WT.kuat*(1 + .05*L('rangka'))*(rebah ? REBAH.kuat : 1)*(fuel ? FUEL.kuat : 1)); p.liuk = o.kaku ? 0 : Math.max(0, ccKelas(id, cc)/p.kuat - 1);
   if (p.liuk) { const l = Math.min(1, p.liuk); p.mu *= 1 - .1*l; p.eff *= 1 - .09*l; p.cda *= 1 + .3*l; }
   if (M.cvt && BL.cepat) p.eff *= 1.02; if (puli) p.eff *= 1.09; if (boks) p.eff *= 1.02;
   if (M.cvt) {
-    p.cvt = M.cvt.map((x,i) => x*st.akhir*(puli && i ? .84 : 1)); const per = st.per || 0; // per: 0..3 = standar, 1.000, 1.500, 2.000 rpm
+    p.cvt = M.cvt.map((x,i) => x*st.akhir*(puli && i ? .84 : 1)*(fuel ? FUEL.gir : 1)); const per = st.per || 0; // per: 0..3 = standar, 1.000, 1.500, 2.000 rpm
     p.naikRpm = Math.min(red*1.06, M.red*.80*Math.sqrt(M.rol/st.roller*(1 + .13*per)));    // rpm saat rumah roller mulai membuka
     p.lajuNaik = Math.max(.7, 1.75 + .06*(st.roller-M.rol) - .1*per); p.lajuTurun = 1.6 + .9*per; // seberapa cepat puli bergerak
     p.gigit = 3100 + 480*(st.sentri||0);                                                    // rpm kampas mulai menempel ke mangkok
-    p.eff *= 1 - .007*per; p.tahanBelt = M.T*2.05*(1 + .3*per)*(puli ? 1.9 : 1); p.roller = st.roller;
-  } else { const G = boks && M.g.length < 6 ? enamGigi(M.g) : M.g; p.g = G.map((x,i) => x * st.akhir * (1 + st.rapat * i/(G.length-1))); }
+    p.eff *= 1 - .007*per; p.tahanBelt = M.T*2.05*(1 + .3*per)*(puli ? 1.9 : 1)*(fuel ? 6 : 1); p.roller = st.roller;
+  } else { const G = boks && M.g.length < 6 ? enamGigi(M.g) : M.g; p.g = G.map((x,i) => x * st.akhir * (fuel ? FUEL.gir : 1) * (1 + st.rapat * i/(G.length-1))); }
   let hp = 0; for (let r = 2000; r < p.red; r += 100) { const q = torsi(p,r)*r/7121; if (q > hp) { hp = q; p.rpmHp = r; } }
   p.hp = hp; p.eff *= 1 - .09*(1 - (o.kampas ?? 1));                     // kampas gosong selip terus
-  p.stabil = .5 + kk.mount*.012 + L('rangka')*.035 + (rebah ? .06 - kasar*.14 : 0) - Math.max(0, kk.keras-6)*.03 - (ceper ? -.06 : 0) - Math.max(0, kk.tinggi)*.012; p.kasar = kasar; p.basah = wet; p.aus = o.aus ?? 1; p.bengkok = o.bengkok || 0;
+  p.stabil = .5 + kk.mount*.012 + L('rangka')*.035 + (rebah ? .06 - kasar*.14 : 0) + (fuel ? .7 : 0) - Math.max(0, kk.keras-6)*.03 - (ceper ? -.06 : 0) - Math.max(0, kk.tinggi)*.012; p.kasar = kasar; p.basah = wet; p.aus = o.aus ?? 1; p.bengkok = o.bengkok || 0;
   // pindah beban ke belakang: jarak sumbu roda memanjang dan ceper = berkurang, buntut ditinggikan = bertambah
   p.hl = .52 * 1.25/(1.25 + kk.mount/100) * (1 + kk.tinggi*.014) * (ceper ? .95 : 1) * (rebah ? REBAH.tumpu : 1);
-  p.aw = 9.2*.52/p.hl;                                                   // batas percepatan sebelum roda depan terangkat
+  p.aw = 9.2*.52/p.hl * (fuel ? FUEL.tumpu : 1);                                                   // batas percepatan sebelum roda depan terangkat
   p.ayun = (8 + kk.keras*3.4) * (1 - .014*kk.mount);                     // mounting panjang meratakan lengan ayun: buntut lebih jongkok
   p.mu *= 1 - Math.max(0, kk.keras-4)*(.003 + .006*kasar)*(o.redam ? .5 : 1);  // shock keras melompat di aspal kasar
   if (rebah) p.mu *= 1 - .07*kasar;                                       // buntut rebah nyaris kaku: ban melompat di jalan bergelombang
@@ -246,24 +249,24 @@ const SULIT = {santai:{nama:'Santai', r:.2, h:.7}, normal:{nama:'Normal', r:0, h
 const simpanLawan = {};
 // ---------- kelas Drag Pro: lawan memakai part drag yang sama dengan pemain ----------
 // di trek bergelombang dan basah, rangka pabrik tanpa turbo lebih cepat, jadi lawan pun begitu
-const racikPro = (id, trek, isi) => { const L = LINTASAN[trek], drag = !L.basah && L.kasar < .8, M = MOTOR[id], b = {kruk:1, titan:1, cepat:1, slick:1, aero:1, isap:1};
-  if (!M.cvt) b.boks = 1; else if (drag) { b.puli = 1; b.turbo = 1; } if (drag) b.rebah = 1;
+const racikPro = (id, trek, isi, fuel) => { const L = LINTASAN[trek], drag = !L.basah && L.kasar < .8, M = MOTOR[id], b = {kruk:1, titan:1, cepat:1, slick:1, aero:1, isap:1};
+  if (!M.cvt) b.boks = 1; else if (drag) { b.puli = 1; b.turbo = 1; } if (drag || fuel) b.rebah = 1; if (fuel) { b.fuel = 1; if (M.cvt) b.puli = b.turbo = 1; }
   const o = {mesin:rakit(349*(isi || 1), 1), balap:b, ban:L.basah ? 'hujan' : 'standar', enteng:drag ? 0 : 5, buka:drag ? 0 : 5}, lv = {...lvRata(5), nitro:5}, f = st => spek(id, lv, st, L, o); return f(setelOto(f, L.jarak, M.rol)); };
 const simpanAcu = {};
 // waktu motor drag mentok 349 cc di satu trek: patokan untuk semua lawan Drag Pro. Diambil yang lebih lambat dari matic dan 2-tak, supaya dua-duanya bisa menang
-const acuPro = trek => simpanAcu[trek] || (simpanAcu[trek] = Math.max(...['gahar_160','sangar_250_2t'].map(id => perkiraan(racikPro(id, trek), LINTASAN[trek].jarak).t)));
+const acuPro = (trek, fuel) => simpanAcu[trek+!!fuel] || (simpanAcu[trek+!!fuel] = Math.max(...['gahar_160','sangar_250_2t'].map(id => perkiraan(racikPro(id, trek, 1, fuel), LINTASAN[trek].jarak).t)));
 // disetel sampai waktu tempuhnya sama dengan sasaran: lewat tenaga di trek panjang, lewat cengkeraman ban di trek pendek dan basah
 function samakan(p, jarak, t) { if (p.basah || jarak < 150) { // selip membuat waktunya naik turun, jadi dicari dengan menjajal
     const q = p.basah ? {...p, T:p.T*.72, cap:p.cap*.72, dayaNos:p.dayaNos*.5} : p; let baik = null; for (let m = .8; m < 1.4; m += .0125) { const z = {...q, mu:p.mu*m}, e = perkiraan(z, jarak).t; if (!baik || Math.abs(e-t) < Math.abs(baik.t-t)) baik = {p:z, t:e}; } baik.p.hp = p.hp*q.T/p.T; return baik; }
   let e = perkiraan(p, jarak).t; for (let i = 0; i < 7 && Math.abs(e/t-1) > .0015; i++) { const k = jepit((e/t)**2.6, .7, 1.4); p = {...p, T:p.T*k, cap:p.cap*k, dayaNos:p.dayaNos*k, tahanBelt:p.tahanBelt && p.tahanBelt*k}; e = perkiraan(p, jarak).t; } let hp = 0; for (let r = 2000; r < p.red; r += 100) hp = Math.max(hp, torsi(p,r)*r/7121); p.hp = hp; return {p, t:e}; }
 const PRO = {id:[['klasik','jago','lumpur','lincah','asap'],['gembul','lanang','gesit_125','jago','bongsor'],['bongsor','kilat','tajam_160','ngebul','lanang'],['tajam_160','raja_250','bongsor','gahar_160','kilat'],['sangar_250_2t','gahar_160','raja_250','tajam_160','sangar_250_2t']], isi:[.72,.8,.88,.95,1], lambat:[1.1,1.068,1.042,1.02,1.004], telat:[.34,.28,.23,.19,.15]};
-function lawanPro(trek) {
-  const L = LINTASAN[trek], nt = Object.keys(LINTASAN).indexOf(trek), A = acuPro(trek);
-  return PRO.id.map((q,i) => { const id = q[nt], {p, t} = samakan(racikPro(id, trek, PRO.isi[i]/(MOTOR[id].dua ? 1.12 : 1)), L.jarak, A*PRO.lambat[i]);
-    return {nama:NAMA[(nt*4 + 11 + i*3) % NAMA.length], id, lv:5, me:{b:p.b, s:p.s}, p, ban:L.basah ? 'hujan' : 'standar', telat:PRO.telat[i], t, rebah:p.rebah, turbo:!!p.turbo, hadiah:Math.round(KELAS.pro.hadiah*(.6+i*.32)*(.75+L.jarak/800)/50)*50}; });
+function lawanPro(trek, fuel) {
+  const L = LINTASAN[trek], nt = Object.keys(LINTASAN).indexOf(trek), A = acuPro(trek, fuel);
+  return PRO.id.map((q,i) => { const id = q[nt], {p, t} = samakan(racikPro(id, trek, PRO.isi[i]/(MOTOR[id].dua ? 1.12 : 1), fuel), L.jarak, A*PRO.lambat[i]);
+    return {nama:NAMA[(nt*4 + (fuel ? 6 : 11) + i*3) % NAMA.length], id, lv:5, me:{b:p.b, s:p.s}, p, ban:L.basah ? 'hujan' : 'standar', telat:PRO.telat[i], t, rebah:p.rebah, turbo:!!p.turbo, fuel:!!fuel, hadiah:Math.round(KELAS[fuel ? 'fuel' : 'pro'].hadiah*(.6+i*.32)*(.75+L.jarak/800)/50)*50}; });
 }
 function lawanKelas(trek, kelas) {
-  if (kelas === 'pro') return simpanLawan[trek+kelas] || (simpanLawan[trek+kelas] = lawanPro(trek));
+  if (kelas === 'pro' || kelas === 'fuel') return simpanLawan[trek+kelas] || (simpanLawan[trek+kelas] = lawanPro(trek, kelas === 'fuel'));
   const kunci = trek+kelas; if (simpanLawan[kunci]) return simpanLawan[kunci];
   const L = LINTASAN[trek], K = KELAS[kelas], nt = Object.keys(LINTASAN).indexOf(trek), nk = Object.keys(KELAS).indexOf(kelas);
   const boleh = Object.keys(MOTOR).filter(m => ccKelas(m, isiCc(MOTOR[m].b, MOTOR[m].s)) <= K.cc);

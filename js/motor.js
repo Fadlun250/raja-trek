@@ -180,7 +180,7 @@ function motorRebah(c, g, O) {
   if (g.neon&&g.neon!=='mati') { c.save(); c.globalAlpha=.6; c.translate(WB/2,r); c.scale(1,.2); const q=c.createRadialGradient(0,0,4,0,0,95); q.addColorStop(0,g.neon); q.addColorStop(1,'transparent'); c.fillStyle=q; c.fillRect(-100,-100,200,200); c.restore(); }
   c.rotate(-(O.angkat||0));
   if (O.lampu) { const q=c.createLinearGradient(WB-10,0,WB+200,0); q.addColorStop(0,'rgba(255,244,205,.4)'); q.addColorStop(1,'rgba(255,244,205,0)'); poli(c,[[WB-18,-44],[WB+200,-30],[WB+200,r],[WB-18,-36]],q); }
-  roda(c,0,0,r,velgB(g),warnaVelgB(g),put,tb,rem(g).cakramB); roda(c,WB,0,r,velgD(g),warnaVelgD(g),put,tb*.86,true);
+  roda(c,0,0,r,velgB(g),warnaVelgB(g),put,g.fuel==='ya'?8:tb,rem(g).cakramB); roda(c,WB,0,r,velgD(g),warnaVelgD(g),put,tb*.86,true);
   if (!cvt) { garis(c,[[0,0],[42,-5]],rk,4.6); garis(c,[[2,-4],[44,-9]],'#8a7d55',1.3); garis(c,[[2,4],[44,3]],'#8a7d55',1.3); bulat(c,0,0,7,'#6f737a'); } bulat(c,0,0,3,'#d0d3d7');
   garis(c,[[WB,0],kep],'#d2d5d9',3.2); garis(c,[[WB,0],[(WB+kep[0])/2,kep[1]/2]],warnaGarpu(g)||'#8d9198',5);
   if (!copot(g).spatborD) { c.save(); c.translate(WB,0); c.beginPath(); c.arc(0,0,r+4.4,-2.2,-.9); c.arc(0,0,r+1.6,-.9,-2.2,true); c.closePath(); c.fillStyle=g.cat; c.fill(); c.restore(); }
@@ -188,6 +188,7 @@ function motorRebah(c, g, O) {
   if (cvt) { garis(c,[kep,[107,-24],[98,-8],[87,4],[72,7],[59,3]],rk,5.4); garis(c,[[59,3],[46,-28],[34,-19]],rk,2.6); garis(c,[[72,7],[56,-28]],rk,2.6); }
   else if (tidur) garis(c,[kep,[104,-30],[88,-27],[66,-25],[46,-16],[40,0]],rk,5);
   else { garis(c,[kep,[104,-20],[94,4],[80,12],[40,8],[42,-36]],rk,4); garis(c,[kep,[92,-54],[66,-52],[44,-37]],rk,3.4); }
+  if (g.fuel==='ya') { garis(c,[[-6,-34],[-24,-16],[-64,r-6]],rk,2.6); garis(c,[[24,4],[-64,r-6]],rk,2.2); bulat(c,-64,r-5,5,'#17181a'); bulat(c,-64,r-5,2,'#aeb2b8'); isi(c,'M-26-33L-10-31L-11-21L-25-23Z',g.aksen); }
   mesin(c,m); knalpot(c,m,lv);
   if (g.turbo==='ya'&&cvt) { bulat(c,34,-19,5.6,'#aeb2b8'); bulat(c,34,-19,2.6,'#4d5057'); }
   if (O.semburan) { poli(c,[[-40,-10],[-66-Math.random()*26,-16],[-39,-4]],'#5fc8ff'); poli(c,[[-40,-9],[-52-Math.random()*10,-12],[-39,-5.4]],'#fff'); }
