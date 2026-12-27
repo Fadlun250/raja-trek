@@ -240,5 +240,5 @@ const Rangka3D = (() => {
     Object.assign(luar.userData,{depan:dp,belakang:bl,poros,badan,orang:org,api,lampu,r:r*C,rd:rd*C,wb:LP*C,buang,rig,siluet:M.kelas,label:M.label,mata:org?org.userData.kepala.position.clone():null});
     return luar;
   }
-  return {buat, MODEL, label:id=>MODEL[id]?MODEL[id].label:'', bisa:id=>!!MODEL[id]};
+  return {buat, MODEL, mesin, knalpot, label:id=>MODEL[id]?MODEL[id].label:'', bisa:id=>!!MODEL[id]};
 })();

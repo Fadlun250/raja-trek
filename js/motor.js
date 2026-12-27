@@ -173,7 +173,33 @@ function knalpot(c, m, lv) {
   if (lv<2) { c.fillStyle='#8b8f96'; c.fillRect(-p+8,-t/2+1.6,p-20,3.4); } else { c.fillStyle='rgba(0,0,0,.35)'; c.fillRect(-p+7,-t/2,1.6,t); c.fillRect(-14,-t/2,1.6,t); }
   c.fillStyle='#0c0c0d'; c.fillRect(-p-5,-2.6,4,5.2); c.restore();
 }
+// rangka rebah versi 2D: pipa, rel jok lurus, tangki kecil, tanpa bodi. Bentuk 3D-nya ada di rebah3d.js
+function motorRebah(c, g, O) {
+  const m=RANGKA[g.jenis]?g.jenis:'cempreng', cvt=MATIC.includes(m), tidur=TIDUR.includes(m), r=jariRoda(m), WB=139, put=O.putar||0, tb=g.ban==='cacing'?4:5.6, lv=Math.max(2,g.knalpot||0), krom='#c3c7cc', rk=g.warnaRangka&&g.warnaRangka!=='bawaan'?g.warnaRangka==='krom'?krom:g.warnaRangka:g.cat, kep=cvt||tidur?[113,-45]:[112,-52];
+  c.save();
+  if (g.neon&&g.neon!=='mati') { c.save(); c.globalAlpha=.6; c.translate(WB/2,r); c.scale(1,.2); const q=c.createRadialGradient(0,0,4,0,0,95); q.addColorStop(0,g.neon); q.addColorStop(1,'transparent'); c.fillStyle=q; c.fillRect(-100,-100,200,200); c.restore(); }
+  c.rotate(-(O.angkat||0));
+  if (O.lampu) { const q=c.createLinearGradient(WB-10,0,WB+200,0); q.addColorStop(0,'rgba(255,244,205,.4)'); q.addColorStop(1,'rgba(255,244,205,0)'); poli(c,[[WB-18,-44],[WB+200,-30],[WB+200,r],[WB-18,-36]],q); }
+  roda(c,0,0,r,velgB(g),warnaVelgB(g),put,tb,rem(g).cakramB); roda(c,WB,0,r,velgD(g),warnaVelgD(g),put,tb*.86,true);
+  if (!cvt) { garis(c,[[0,0],[42,-5]],rk,4.6); garis(c,[[2,-4],[44,-9]],'#8a7d55',1.3); garis(c,[[2,4],[44,3]],'#8a7d55',1.3); bulat(c,0,0,7,'#6f737a'); } bulat(c,0,0,3,'#d0d3d7');
+  garis(c,[[WB,0],kep],'#d2d5d9',3.2); garis(c,[[WB,0],[(WB+kep[0])/2,kep[1]/2]],warnaGarpu(g)||'#8d9198',5);
+  if (!copot(g).spatborD) { c.save(); c.translate(WB,0); c.beginPath(); c.arc(0,0,r+4.4,-2.2,-.9); c.arc(0,0,r+1.6,-.9,-2.2,true); c.closePath(); c.fillStyle=g.cat; c.fill(); c.restore(); }
+  garis(c,[[3,-4],[14,-32]],krom,2.2); for (let i=2;i<8;i++) { const t=i/9; garis(c,[[3+11*t-3,-4-28*t+1],[3+11*t+3,-4-28*t-1]],warnaShock(g),1.5); }
+  if (cvt) { garis(c,[kep,[107,-24],[98,-8],[87,4],[72,7],[59,3]],rk,5.4); garis(c,[[59,3],[46,-28],[34,-19]],rk,2.6); garis(c,[[72,7],[56,-28]],rk,2.6); }
+  else if (tidur) garis(c,[kep,[104,-30],[88,-27],[66,-25],[46,-16],[40,0]],rk,5);
+  else { garis(c,[kep,[104,-20],[94,4],[80,12],[40,8],[42,-36]],rk,4); garis(c,[kep,[92,-54],[66,-52],[44,-37]],rk,3.4); }
+  mesin(c,m); knalpot(c,m,lv);
+  if (g.turbo==='ya'&&cvt) { bulat(c,34,-19,5.6,'#aeb2b8'); bulat(c,34,-19,2.6,'#4d5057'); }
+  if (O.semburan) { poli(c,[[-40,-10],[-66-Math.random()*26,-16],[-39,-4]],'#5fc8ff'); poli(c,[[-40,-9],[-52-Math.random()*10,-12],[-39,-5.4]],'#fff'); }
+  const y=cvt?0:tidur?-1:-5; garis(c,[cvt||tidur?[107,-31]:[44,-37],[88,-27+y],[50,-28+y],[8,-32+y],[-36,-39+y]].filter((_,i)=>i!==1||cvt||tidur),rk,3.4);
+  isi(c,`M56 ${-29+y}L48 ${-33+y}L24 ${-35+y}L0 ${-37.4+y}L-22 ${-41+y}L-28 ${-48+y}L-37 ${-48+y}L-38 ${-41+y}L0 ${-33+y}Z`,g.jok); isi(c,`M-40 ${-43+y}h4v4h-4z`,'#ff2a2a');
+  isi(c,`M${kep[0]-4} ${kep[1]-11}L${kep[0]+8} ${kep[1]-13}L${kep[0]+15} ${kep[1]-8}L${kep[0]+12} ${kep[1]-1}L${kep[0]-3} ${kep[1]-2}Z`,g.aksen);
+  const st=[kep[0]-11,kep[1]+1]; garis(c,[[st[0]+10,st[1]],[st[0]-3,st[1]+1.4]],'#121315',4.4); garis(c,[[cvt?0:8,-13],[cvt?10:18,-13]],'#1a1b1e',3);
+  if (O.orang) orang(c,g,{pg:[4,-45+y],kk:[cvt?6:14,-11]},st);
+  c.restore();
+}
 function motor(c, g, o) {
+  if (g.sasis==='rebah') return motorRebah(c,g,o||{});
   const m=RANGKA[g.jenis]?g.jenis:'cempreng', K=RANGKA[m], B=BODI[m], O=o||{}, r=jariRoda(m), rd=m==='lumpur'?34:r, WB=K.wb, xx=copot(g), lepas=xx.apa, cvt=MATIC.includes(m);
   const lv=g.knalpot||0, put=O.putar||0, tebal=(g.ban==='cacing'?4:{bongsor:9.5,kilat:8.5,lanang:8.5,ngebul:8,klasik:8,lumpur:9}[m]||7), cp=g.ceper==='ya'?5:0, fy=r-rd, krom='#c3c7cc', rk=lepas?g.aksen:'#2b2d31';
   c.save();
