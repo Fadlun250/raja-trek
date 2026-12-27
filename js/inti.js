@@ -247,6 +247,8 @@ const lvRata = n => Object.fromEntries(Object.keys(PART).map(k => [k, k === 'nit
 const NAMA = ['Ucup','Mbak Tini','Jarwo','Pak RT','Dimas','Kohar','Sinta','Bang Roni','Eko','Wati','Gilang','Kang Asep','Nando','Laras','Bli Made','Yuda','Reza','Maya','Tigor','Si Senyap'];
 const SULIT = {santai:{nama:'Santai', r:.2, h:.7}, normal:{nama:'Normal', r:0, h:1}, ganas:{nama:'Ganas', r:-.12, h:1.5}};
 const simpanLawan = {};
+// potongan hitungan yang berat disimpan satu per satu, supaya game bisa mencicilnya di sela gambar layar
+const simpanPotong = {}, potong = (k, f) => k in simpanPotong ? simpanPotong[k] : (simpanPotong[k] = f());
 // ---------- kelas Drag Pro: lawan memakai part drag yang sama dengan pemain ----------
 // di trek bergelombang dan basah, rangka pabrik tanpa turbo lebih cepat, jadi lawan pun begitu
 const racikPro = (id, trek, isi, fuel) => { const L = LINTASAN[trek], drag = !L.basah && L.kasar < .8, M = MOTOR[id], b = {kruk:1, titan:1, cepat:1, slick:1, aero:1, isap:1};
@@ -254,7 +256,8 @@ const racikPro = (id, trek, isi, fuel) => { const L = LINTASAN[trek], drag = !L.
   const o = {mesin:rakit(349*(isi || 1), 1), balap:b, ban:L.basah ? 'hujan' : 'standar', enteng:drag ? 0 : 5, buka:drag ? 0 : 5}, lv = {...lvRata(5), nitro:5}, f = st => spek(id, lv, st, L, o); return f(setelOto(f, L.jarak, M.rol)); };
 const simpanAcu = {};
 // waktu motor drag mentok 349 cc di satu trek: patokan untuk semua lawan Drag Pro. Diambil yang lebih lambat dari matic dan 2-tak, supaya dua-duanya bisa menang
-const acuPro = (trek, fuel) => simpanAcu[trek+!!fuel] || (simpanAcu[trek+!!fuel] = Math.max(...['gahar_160','sangar_250_2t'].map(id => perkiraan(racikPro(id, trek, 1, fuel), LINTASAN[trek].jarak).t)));
+const acuSatu = (trek, fuel, id) => potong('acu'+trek+!!fuel+id, () => perkiraan(racikPro(id, trek, 1, fuel), LINTASAN[trek].jarak).t);
+const acuPro = (trek, fuel) => simpanAcu[trek+!!fuel] || (simpanAcu[trek+!!fuel] = Math.max(...['gahar_160','sangar_250_2t'].map(id => acuSatu(trek, fuel, id))));
 // disetel sampai waktu tempuhnya sama dengan sasaran: lewat tenaga di trek panjang, lewat cengkeraman ban di trek pendek dan basah
 function samakan(p, jarak, t) { if (p.basah || jarak < 150) { // selip membuat waktunya naik turun, jadi dicari dengan menjajal
     const q = p.basah ? {...p, T:p.T*.72, cap:p.cap*.72, dayaNos:p.dayaNos*.5} : p; let baik = null; for (let m = .8; m < 1.4; m += .0125) { const z = {...q, mu:p.mu*m}, e = perkiraan(z, jarak).t; if (!baik || Math.abs(e-t) < Math.abs(baik.t-t)) baik = {p:z, t:e}; } baik.p.hp = p.hp*q.T/p.T; return baik; }
@@ -262,23 +265,27 @@ function samakan(p, jarak, t) { if (p.basah || jarak < 150) { // selip membuat w
 const PRO = {id:[['klasik','jago','lumpur','lincah','asap'],['gembul','lanang','gesit_125','jago','bongsor'],['bongsor','kilat','tajam_160','ngebul','lanang'],['tajam_160','raja_250','bongsor','gahar_160','kilat'],['sangar_250_2t','gahar_160','raja_250','tajam_160','sangar_250_2t']], isi:[.72,.8,.88,.95,1], lambat:[1.1,1.068,1.042,1.02,1.004], telat:[.34,.28,.23,.19,.15]};
 function lawanPro(trek, fuel) {
   const L = LINTASAN[trek], nt = Object.keys(LINTASAN).indexOf(trek), A = acuPro(trek, fuel);
-  return PRO.id.map((q,i) => { const id = q[nt], {p, t} = samakan(racikPro(id, trek, PRO.isi[i]/(MOTOR[id].dua ? 1.12 : 1), fuel), L.jarak, A*PRO.lambat[i]);
+  return PRO.id.map((q,i) => { const id = q[nt], {p, t} = potong('pro'+trek+!!fuel+i, () => samakan(racikPro(id, trek, PRO.isi[i]/(MOTOR[id].dua ? 1.12 : 1), fuel), L.jarak, A*PRO.lambat[i]));
     return {nama:NAMA[(nt*4 + (fuel ? 6 : 11) + i*3) % NAMA.length], id, lv:5, me:{b:p.b, s:p.s}, p, ban:L.basah ? 'hujan' : 'standar', telat:PRO.telat[i], t, rebah:p.rebah, turbo:!!p.turbo, fuel:!!fuel, hadiah:Math.round(KELAS[fuel ? 'fuel' : 'pro'].hadiah*(.6+i*.32)*(.75+L.jarak/800)/50)*50}; });
 }
+function bahanLawan(trek, kelas, i) {
+  const L = LINTASAN[trek], K = KELAS[kelas], nt = Object.keys(LINTASAN).indexOf(trek), nk = Object.keys(KELAS).indexOf(kelas);
+  const boleh = Object.keys(MOTOR).filter(m => ccKelas(m, isiCc(MOTOR[m].b, MOTOR[m].s)) <= K.cc);
+  const n = (nk ? [2,3,4,5,5] : [0,2,3,4,5])[i], isi = [.93,.97,1,1,1], rho = [1.02,.93,1.11,.96,1.08];
+  const fpb = (a,b) => b ? fpb(b,a%b) : a, lompat = [5,7,3,1].find(x => fpb(x, boleh.length) === 1), batas = K.rakit || K.cc;
+  const id = nk+i ? boleh[(nt*3 + nk*2 + i*lompat) % boleh.length] : 'cempreng', me = nk+i ? rakit(batas*isi[i]/(MOTOR[id].dua?1.3:1), rho[(i+nt)%5]) : {b:MOTOR[id].b, s:MOTOR[id].s};
+  const o = {mesin:me, ban:L.basah && n > 2 ? 'hujan' : 'standar'}, buat = st => spek(id, lvRata(n), st, L, o);
+  return {id, me, o, buat, n, st:potong('st'+trek+kelas+i, () => setelOto(buat, L.jarak, MOTOR[id].rol))};
+}
+function acuLawan(trek, kelas, ban) { return potong('acu5'+trek+kelas, () => { const L = LINTASAN[trek], K = KELAS[kelas], nk = Object.keys(KELAS).indexOf(kelas), patokan = nk < 3 ? 'jago' : nk === 3 ? 'lanang' : 'kilat', f = q => spek(patokan, lvRata(5), q, L, {mesin:rakit(K.rakit || K.cc, 1), ban}); return perkiraan(f(setelOto(f, L.jarak)), L.jarak).t; }); }
 function lawanKelas(trek, kelas) {
   if (kelas === 'pro' || kelas === 'fuel') return simpanLawan[trek+kelas] || (simpanLawan[trek+kelas] = lawanPro(trek, kelas === 'fuel'));
   const kunci = trek+kelas; if (simpanLawan[kunci]) return simpanLawan[kunci];
-  const L = LINTASAN[trek], K = KELAS[kelas], nt = Object.keys(LINTASAN).indexOf(trek), nk = Object.keys(KELAS).indexOf(kelas);
-  const boleh = Object.keys(MOTOR).filter(m => ccKelas(m, isiCc(MOTOR[m].b, MOTOR[m].s)) <= K.cc);
-  const lv = nk ? [2,3,4,5,5] : [0,2,3,4,5], telat = [.72,.64,.58,.55,.53], isi = [.93,.97,1,1,1], rho = [1.02,.93,1.11,.96,1.08];
-  const fpb = (a,b) => b ? fpb(b,a%b) : a, lompat = [5,7,3,1].find(x => fpb(x, boleh.length) === 1);
-  const batas = K.rakit || K.cc, acu = {}; 
-  const patokan = nk < 3 ? 'jago' : nk === 3 ? 'lanang' : 'kilat';
-  const D = lv.map((n,i) => {
-    const id = nk+i ? boleh[(nt*3 + nk*2 + i*lompat) % boleh.length] : 'cempreng', me = nk+i ? rakit(batas*isi[i]/(MOTOR[id].dua?1.3:1), rho[(i+nt)%5]) : {b:MOTOR[id].b, s:MOTOR[id].s};
-    const o = {mesin:me, ban:L.basah && n > 2 ? 'hujan' : 'standar'}, buat = st => spek(id, lvRata(n), st, L, o), st = setelOto(buat, L.jarak, MOTOR[id].rol), p = buat(st), t = perkiraan(p, L.jarak).t;
+  const L = LINTASAN[trek], K = KELAS[kelas], nt = Object.keys(LINTASAN).indexOf(trek), nk = Object.keys(KELAS).indexOf(kelas), telat = [.72,.64,.58,.55,.53];
+  const D = [0,1,2,3,4].map(i => {
+    const {id, me, o, buat, n, st} = bahanLawan(trek, kelas, i), p = buat(st), t = perkiraan(p, L.jarak).t;
     // dua lawan teratas diukur terhadap motor 4-tak yang pantas di kelas ini, supaya selalu bisa dikalahkan
-    let tl = telat[i]; if (n === 5) { if (!acu.t) { const f = q => spek(patokan, lvRata(5), q, L, {mesin:rakit(batas, 1), ban:o.ban}); acu.t = perkiraan(f(setelOto(f, L.jarak)), L.jarak).t; } tl = Math.max(tl, acu.t - t + tl); }
+    let tl = telat[i]; if (n === 5) tl = Math.max(tl, acuLawan(trek, kelas, o.ban) - t + tl);
     return {nama:NAMA[(nt*4 + nk*5 + i) % NAMA.length], id, lv:n, me, p, ban:o.ban, telat:tl, t};
   });
   // urutkan menurut waktu total: lawan berikutnya dan hadiah lebih besar selalu berarti lebih kencang
@@ -286,6 +293,11 @@ function lawanKelas(trek, kelas) {
   D.forEach((d,i) => { if (i) { const a = D[i-1], sela = a.t+a.telat - (d.t+d.telat); if (sela < .06) d.telat = Math.max(.3, d.telat - (.06-sela)); } d.hadiah = Math.round(K.hadiah*(.6+i*.32)*(.75+L.jarak/800)/50)*50; });
   return simpanLawan[kunci] = D;
 }
+// daftar langkah kecil untuk menyiapkan lawan satu trek dan kelas. Sesudah semuanya jalan, lawanKelas langsung selesai
+const sudahLawan = (trek, kelas) => !!simpanLawan[trek+kelas];
+function cicilLawan(trek, kelas) { if (sudahLawan(trek, kelas)) return []; const f = kelas === 'fuel';
+  if (f || kelas === 'pro') { const nt = Object.keys(LINTASAN).indexOf(trek), L = LINTASAN[trek]; return [...['gahar_160','sangar_250_2t'].map(id => () => acuSatu(trek, f, id)), ...PRO.id.map((q,i) => () => potong('pro'+trek+f+i, () => samakan(racikPro(q[nt], trek, PRO.isi[i]/(MOTOR[q[nt]].dua ? 1.12 : 1), f), L.jarak, acuPro(trek, f)*PRO.lambat[i]))), () => lawanKelas(trek, kelas)]; }
+  return [...[0,1,2,3,4].map(i => () => bahanLawan(trek, kelas, i)), () => acuLawan(trek, kelas, LINTASAN[trek].basah ? 'hujan' : 'standar'), () => lawanKelas(trek, kelas)]; }
 // ---------- musim: lima babak, satu bos di tiap lintasan ----------
 const BOS = ['Mang Gaspol','Ratu Kopling','Juragan Hujan','Kapten Pasir','Raja Malam'];
 const kelasMusim = n => Object.keys(KELAS)[Math.min(5, n-1)]; // mulai musim 6: Drag Pro
@@ -303,4 +315,4 @@ function bosMusim(n, babak) {
   const a = perkiraan(rapi(nk < 3 ? 'jago' : nk === 3 ? 'lanang' : 'kilat', {mesin:rakit(cc, 1)}), L.jarak).t, telat = Math.max(.22, a - t + .5 - .025*Math.min(n, 8) - babak*.01);
   return simpanBos[kunci] = {nama:BOS[babak], id, lv, me, p, ban, telat, t, trek, kelas, hadiah:Math.round(K.hadiah*(1.6+babak*.25)/50)*50};
 }
-if (typeof module !== 'undefined') module.exports = {_u:{mulaiOto,langkah,otomatis,olengLangkah},ALIAS,WATAK,peluangJatuh,peluangPutus,olengLangkah,BALAP,BALAP_BOS,balapUntuk,namaBalap,enamGigi,acuPro,REBAH,hargaBalap,bosMusim,hadiahMusim,biayaMusim,BAN,MOTOR,PART,KAKI,LINTASAN,KELAS,spek,perkiraan,lvRata,hargaPart,rakit,setelOto,lawanKelas,isiCc,ccKelas};
+if (typeof module !== 'undefined') module.exports = {cicilLawan,sudahLawan,_u:{mulaiOto,langkah,otomatis,olengLangkah},ALIAS,WATAK,peluangJatuh,peluangPutus,olengLangkah,BALAP,BALAP_BOS,balapUntuk,namaBalap,enamGigi,acuPro,REBAH,hargaBalap,bosMusim,hadiahMusim,biayaMusim,BAN,MOTOR,PART,KAKI,LINTASAN,KELAS,spek,perkiraan,lvRata,hargaPart,rakit,setelOto,lawanKelas,isiCc,ccKelas};
